@@ -19,7 +19,7 @@
     "@tauri-apps/plugin-shell": "^2.6.0",
     "daisyui": "^5.8.3",
     "vue": "^3.5.47",
-    "vue-i18n": "^11.4.28"
+    "vue-i18n": "^11.5.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.2",
