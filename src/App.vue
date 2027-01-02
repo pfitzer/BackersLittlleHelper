@@ -34,6 +34,12 @@
           {{ $t('app.tools') }}
         </button>
         <button
+            @click="currentView = 'usercfg'"
+            :class="['btn btn-sm font-mono uppercase tracking-wide transition-all', currentView === 'usercfg' ? 'rsi-nav-active' : 'rsi-nav-btn']"
+        >
+          {{ $t('app.userCfg') }}
+        </button>
+        <button
             @click="currentView = 'settings'"
             :class="['btn btn-sm font-mono uppercase tracking-wide transition-all', currentView === 'settings' ? 'rsi-nav-active' : 'rsi-nav-btn']"
         >
@@ -50,6 +56,7 @@
         <Commlink v-if="currentView === 'commlink'" />
         <Settings v-if="currentView === 'settings'" />
         <Tools v-if="currentView === 'tools'" />
+        <UserCfg v-if="currentView === 'usercfg'" />
       </div>
     </div>
   </div>
@@ -61,6 +68,7 @@ import Home from './components/Home.vue'
 import Settings from './components/Settings.vue'
 import Tools from './components/Tools.vue'
 import Vehicles from './components/Vehicles.vue'
+import UserCfg from './components/UserCfg.vue'
 import Commlink from "./components/Commlink.vue";
 
 const currentView = ref('home')
