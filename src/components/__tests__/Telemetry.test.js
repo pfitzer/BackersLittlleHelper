@@ -16,6 +16,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { exists, readTextFile, writeTextFile, mkdir } from '@tauri-apps/plugin-fs'
 import { resetTelemetryState } from '../../composables/useTelemetry'
+import { resetHudState } from '../../composables/useHuds'
 import Telemetry from '../Telemetry.vue'
 
 const CFG_PATH = 'C:\\RSI\\StarCitizen\\LIVE\\USER.cfg'
@@ -37,6 +38,7 @@ describe('Telemetry view', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     resetTelemetryState()
+    resetHudState()
     listeners = {}
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' })
     listen.mockImplementation(async (name, handler) => { listeners[name] = handler; return () => {} })
@@ -44,7 +46,11 @@ describe('Telemetry view', () => {
     readTextFile.mockImplementation(async path => files[path])
     writeTextFile.mockResolvedValue()
     mkdir.mockResolvedValue()
-    invoke.mockImplementation(async command => (command === 'telemetry_status' ? { state: 'disconnected', lastError: null } : undefined))
+    invoke.mockImplementation(async command => {
+      if (command === 'telemetry_status') return { state: 'disconnected', lastError: null }
+      if (command === 'list_huds') return []
+      return undefined
+    })
   })
 
   it('shows the privacy notice first and nothing else until it is accepted', async () => {
@@ -122,5 +128,23 @@ describe('Telemetry view', () => {
 
     expect(wrapper.text()).toContain(i18n.global.t('telemetry.unsupported'))
     expect(listen).not.toHaveBeenCalled()
+  })
+
+  it('opens a HUD and toggles the edit mode from the HUD card', async () => {
+    invoke.mockImplementation(async command => {
+      if (command === 'telemetry_status') return { state: 'disconnected', lastError: null }
+      if (command === 'list_huds') return [{ id: 'preview', open: false }]
+      if (command === 'open_hud') return { x: 40, y: 40, width: 420, height: 240 }
+      return undefined
+    })
+    const wrapper = await mountView({ prefs: { privacyAccepted: true } })
+
+    await wrapper.find('[data-hud="preview"] [data-action="open"]').trigger('click')
+    await flushPromises()
+    expect(invoke).toHaveBeenCalledWith('open_hud', expect.objectContaining({ request: expect.objectContaining({ id: 'preview' }) }))
+    expect(wrapper.find('[data-hud="preview"] [data-action="close"]').exists()).toBe(true)
+
+    await wrapper.find('[data-action="edit-mode"]').trigger('click')
+    expect(invoke).toHaveBeenCalledWith('set_hud_edit_mode', { enabled: true })
   })
 })

@@ -3,12 +3,25 @@
 
 #[cfg(windows)]
 mod telemetry;
+#[cfg(windows)]
+mod hud;
 
 /// The telemetry HUD backend is Windows only; other platforms build without it.
 #[cfg(not(windows))]
 mod telemetry {
     pub fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         builder
+    }
+}
+
+#[cfg(not(windows))]
+mod hud {
+    pub fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+        builder
+    }
+
+    pub fn setup(_app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+        Ok(())
     }
 }
 
@@ -136,13 +149,15 @@ fn resolve_live_directory(installation_directory: &str) -> PathBuf {
 }
 
 fn main() {
-    telemetry::register(tauri::Builder::default())
+    hud::register(telemetry::register(tauri::Builder::default()))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
+            hud::setup(app)?;
+
             let menu = Menu::new(app)?;
 
             // File menu

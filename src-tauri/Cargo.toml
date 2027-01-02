@@ -23,6 +23,7 @@ sc-telemetry-client = { git = "https://github.com/cig-oss/starcitizen-sdk", tag 
 sc-telemetry-proto = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.5" }
 sc-field-catalog = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.5" }
 tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
+tauri-plugin-global-shortcut = "2"
 
 [target.'cfg(windows)'.dev-dependencies]
 sc-telemetry-mock = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.5" }

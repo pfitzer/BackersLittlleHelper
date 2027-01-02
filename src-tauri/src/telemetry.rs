@@ -331,6 +331,12 @@ pub fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wr
         telemetry_status,
         telemetry_set_fields,
         telemetry_set_frame_rate,
+        crate::hud::open_hud,
+        crate::hud::close_hud,
+        crate::hud::list_huds,
+        crate::hud::set_hud_edit_mode,
+        crate::hud::set_hud_style,
+        crate::hud::hud_state,
     ])
 }
 

@@ -213,6 +213,28 @@ const messages = {
         }
       }
     },
+    hud: {
+      title: 'HUD overlays',
+      intro: 'Transparent windows above your game that show live telemetry. They are click-through while you play.',
+      requirement: 'Works in windowed and borderless mode, not in exclusive fullscreen. Windows only.',
+      editModeOn: 'Edit layout',
+      editModeOff: 'Finish editing',
+      shortcutHint: 'Shortcut: {shortcut} (also works in the game)',
+      open: 'Show',
+      close: 'Hide',
+      reset: 'Reset position',
+      scale: 'Size',
+      opacity: 'Opacity',
+      editHint: 'Drag to move, drag the edges to resize',
+      notAvailable: 'Not available yet.',
+      names: {
+        preview: 'Preview',
+        flight: 'Flight',
+        mining: 'Mining',
+        salvage: 'Salvage',
+        onfoot: 'On foot'
+      }
+    },
     tools: {
       title: 'Tools',
       installationDir: 'Installation Directory',
@@ -527,6 +549,28 @@ const messages = {
         }
       }
     },
+    hud: {
+      title: 'HUD-Overlays',
+      intro: 'Transparente Fenster über deinem Spiel, die Live-Telemetrie anzeigen. Beim Spielen sind sie klick-durchlässig.',
+      requirement: 'Funktioniert im Fenster- und Rahmenlos-Modus, nicht im exklusiven Vollbild. Nur Windows.',
+      editModeOn: 'Layout bearbeiten',
+      editModeOff: 'Bearbeiten beenden',
+      shortcutHint: 'Tastenkürzel: {shortcut} (funktioniert auch im Spiel)',
+      open: 'Anzeigen',
+      close: 'Ausblenden',
+      reset: 'Position zurücksetzen',
+      scale: 'Größe',
+      opacity: 'Deckkraft',
+      editHint: 'Ziehen zum Verschieben, an den Rändern ziehen zum Skalieren',
+      notAvailable: 'Noch nicht verfügbar.',
+      names: {
+        preview: 'Vorschau',
+        flight: 'Flug',
+        mining: 'Mining',
+        salvage: 'Bergung',
+        onfoot: 'Zu Fuß'
+      }
+    },
     tools: {
       title: 'Werkzeuge',
       installationDir: 'Installationsverzeichnis',
@@ -839,6 +883,28 @@ const messages = {
           alt: 'Altitude',
           health: 'Santé'
         }
+      }
+    },
+    hud: {
+      title: 'Surcouches HUD',
+      intro: 'Fenêtres transparentes au-dessus de votre jeu affichant la télémétrie en direct. Elles laissent passer les clics pendant que vous jouez.',
+      requirement: 'Fonctionne en mode fenêtré et sans bordure, pas en plein écran exclusif. Windows uniquement.',
+      editModeOn: 'Modifier la disposition',
+      editModeOff: 'Terminer la modification',
+      shortcutHint: 'Raccourci : {shortcut} (fonctionne aussi dans le jeu)',
+      open: 'Afficher',
+      close: 'Masquer',
+      reset: 'Réinitialiser la position',
+      scale: 'Taille',
+      opacity: 'Opacité',
+      editHint: 'Glisser pour déplacer, tirer sur les bords pour redimensionner',
+      notAvailable: 'Pas encore disponible.',
+      names: {
+        preview: 'Aperçu',
+        flight: 'Vol',
+        mining: 'Minage',
+        salvage: 'Récupération',
+        onfoot: 'À pied'
       }
     },
     tools: {

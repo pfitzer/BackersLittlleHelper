@@ -1,0 +1,79 @@
+use super::*;
+
+fn monitor(x: i32, y: i32, width: u32, height: u32) -> Rect {
+    Rect { x, y, width, height }
+}
+
+fn two_monitors() -> Vec<Rect> {
+    // A 1080p monitor on the left of a 4K monitor; the left one is negative in x.
+    vec![monitor(0, 0, 3840, 2160), monitor(-1920, 0, 1920, 1080)]
+}
+
+#[test]
+fn only_known_huds_are_valid() {
+    assert!(is_valid_id("preview"));
+    assert!(is_valid_id("flight"));
+    assert!(!is_valid_id("main"));
+    assert!(!is_valid_id("../evil"));
+    assert!(!is_valid_id(""));
+}
+
+#[test]
+fn labels_round_trip_and_reject_other_windows() {
+    assert_eq!(label("flight"), "hud-flight");
+    assert_eq!(id_from_label("hud-flight"), Some("flight"));
+    assert_eq!(id_from_label("hud-unknown"), None);
+    assert_eq!(id_from_label("main"), None);
+}
+
+#[test]
+fn style_is_clamped_and_non_finite_values_fall_back() {
+    assert_eq!(clamp_style(10.0, 0.0), Style { scale: 3.0, opacity: 0.2 });
+    assert_eq!(clamp_style(0.0, 5.0), Style { scale: 0.5, opacity: 1.0 });
+    assert_eq!(clamp_style(f64::NAN, f64::INFINITY), Style { scale: 1.0, opacity: 1.0 });
+    assert_eq!(clamp_style(1.5, 0.7), Style { scale: 1.5, opacity: 0.7 });
+}
+
+#[test]
+fn a_window_centre_on_any_monitor_counts_as_visible() {
+    let monitors = two_monitors();
+
+    assert!(is_on_screen(&monitor(100, 100, 400, 200), &monitors));
+    assert!(is_on_screen(&monitor(-1500, 200, 400, 200), &monitors), "on the left monitor");
+    // Partly off the right edge, but the centre (x = 3800) is still on the monitor
+    assert!(is_on_screen(&monitor(3600, 100, 400, 200), &monitors));
+    // Centre (x = 3900) is beyond the right edge
+    assert!(!is_on_screen(&monitor(3700, 100, 400, 200), &monitors));
+}
+
+#[test]
+fn a_window_on_an_unplugged_monitor_is_off_screen() {
+    let only_primary = vec![monitor(0, 0, 3840, 2160)];
+
+    assert!(!is_on_screen(&monitor(-1500, 200, 400, 200), &only_primary));
+    assert!(!is_on_screen(&monitor(5000, 100, 400, 200), &only_primary));
+    assert!(!is_on_screen(&monitor(0, 0, 400, 200), &[]));
+}
+
+#[test]
+fn resolve_keeps_a_visible_rect_and_fixes_tiny_sizes() {
+    let monitors = two_monitors();
+
+    assert_eq!(resolve_rect(Some(monitor(100, 100, 500, 300)), &monitors), monitor(100, 100, 500, 300));
+    assert_eq!(resolve_rect(Some(monitor(100, 100, 10, 10)), &monitors), monitor(100, 100, MIN_SIZE.0, MIN_SIZE.1));
+}
+
+#[test]
+fn resolve_falls_back_to_the_default_for_missing_or_off_screen_rects() {
+    let monitors = vec![monitor(0, 0, 1920, 1080)];
+    let expected = Rect { x: DEFAULT_OFFSET, y: DEFAULT_OFFSET, width: DEFAULT_SIZE.0, height: DEFAULT_SIZE.1 };
+
+    assert_eq!(resolve_rect(None, &monitors), expected);
+    assert_eq!(resolve_rect(Some(monitor(-5000, 0, 400, 200)), &monitors), expected);
+}
+
+#[test]
+fn default_position_follows_the_first_monitor_and_survives_no_monitor() {
+    assert_eq!(default_rect(&[monitor(-1920, 0, 1920, 1080)]).x, -1920 + DEFAULT_OFFSET);
+    assert_eq!(default_rect(&[]).x, DEFAULT_OFFSET);
+}

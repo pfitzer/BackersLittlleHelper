@@ -66,3 +66,23 @@ rejection, reconnect). The Telemetry Viewer from the SDK releases can be used to
 | Multi-monitor, mixed DPI, hot-plug | To test |
 | Easy Anti-Cheat (separate window only, no injection) | To test with the game |
 | Performance of several WebView2 overlays | To test |
+
+## HUD window manager (#241)
+
+`src-tauri/src/hud.rs` creates the overlay windows. A HUD is a window with the label `hud-<id>`
+(transparent, no frame, always on top, not in the taskbar, not focusable). The frontend loads
+the same `index.html`; `main.js` recognises the label (`src/utils/hudRoute.js`) and mounts
+`HudShell.vue` on a transparent page instead of the app. In the browser dev server `#/hud/<id>`
+shows a HUD.
+
+- **Click-through** while playing (`set_ignore_cursor_events`); **edit mode** makes the windows
+  interactive (drag the top bar, resize at the edges). Toggle it in the Telemetry tab or with the
+  global shortcut `Ctrl+Shift+H` (also while the game has the focus).
+- **Layout** (position and size in physical pixels, scale, opacity, open on start) is saved by the
+  frontend in `huds.json` (`src/composables/useHuds.js`). Windows whose centre is on no monitor any
+  more (unplugged monitor) reopen at the default place on the first monitor.
+- **Commands:** `open_hud`, `close_hud`, `list_huds`, `set_hud_edit_mode`, `set_hud_style`,
+  `hud_state`. **Events:** `hud://edit-mode`, `hud://style`, `hud://layout` (moved/resized),
+  `hud://closed`.
+- Only ids in `HUD_IDS` (`hud.rs`) can be opened. A new HUD needs an entry there and in
+  `AVAILABLE_HUDS` (`useHuds.js`).

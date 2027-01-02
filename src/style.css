@@ -324,3 +324,14 @@ select:focus,
     box-shadow: 0 0 10px rgba(59, 130, 246, 0.2);
     outline: none;
 }
+/* HUD overlay windows: transparent page, no app background */
+html.hud-root,
+html.hud-root body {
+    background: transparent !important;
+}
+
+html.hud-root body::before,
+html.hud-root #background,
+html.hud-root #background2 {
+    display: none !important;
+}
