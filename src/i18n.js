@@ -240,6 +240,25 @@ const messages = {
       opacity: 'Opacity',
       editHint: 'Drag to move, drag the edges to resize',
       notAvailable: 'Not available yet.',
+      auto: {
+        title: 'Automatic profiles',
+        intro: 'Shows the matching HUDs by itself, depending on what you do in the game: on foot, flying, mining or salvaging. Hides them in menus and while loading.',
+        enable: 'Switch HUDs automatically',
+        current: 'Current profile',
+        forced: 'Profile',
+        automatic: 'Automatic',
+        dwell: 'Delay before switching',
+        mapping: 'HUDs per profile',
+        pinned: 'Always on',
+        note: 'HUDs that are not selected anywhere stay under your manual control. Harvesting has no telemetry signal yet, so there is no profile for it.'
+      },
+      profiles: {
+        foot: 'On foot',
+        flight: 'Flight',
+        mining: 'Mining',
+        salvage: 'Salvage',
+        none: 'None'
+      },
       noConnection: 'Waiting for the game …',
       names: {
         preview: 'Preview',
@@ -590,6 +609,25 @@ const messages = {
       opacity: 'Deckkraft',
       editHint: 'Ziehen zum Verschieben, an den Rändern ziehen zum Skalieren',
       notAvailable: 'Noch nicht verfügbar.',
+      auto: {
+        title: 'Automatische Profile',
+        intro: 'Zeigt je nach Tätigkeit im Spiel automatisch die passenden HUDs: zu Fuß, im Flug, beim Mining oder bei der Bergung. In Menüs und beim Laden werden sie ausgeblendet.',
+        enable: 'HUDs automatisch umschalten',
+        current: 'Aktuelles Profil',
+        forced: 'Profil',
+        automatic: 'Automatisch',
+        dwell: 'Verzögerung vor dem Umschalten',
+        mapping: 'HUDs je Profil',
+        pinned: 'Immer an',
+        note: 'HUDs, die nirgends ausgewählt sind, bleiben unter deiner manuellen Kontrolle. Für das Ernten gibt es noch kein Telemetrie-Signal und damit kein Profil.'
+      },
+      profiles: {
+        foot: 'Zu Fuß',
+        flight: 'Flug',
+        mining: 'Mining',
+        salvage: 'Bergung',
+        none: 'Keines'
+      },
       noConnection: 'Warte auf das Spiel …',
       names: {
         preview: 'Vorschau',
@@ -940,6 +978,25 @@ const messages = {
       opacity: 'Opacité',
       editHint: 'Glisser pour déplacer, tirer sur les bords pour redimensionner',
       notAvailable: 'Pas encore disponible.',
+      auto: {
+        title: 'Profils automatiques',
+        intro: 'Affiche automatiquement les HUD adaptés à votre activité : à pied, en vol, minage ou récupération. Ils sont masqués dans les menus et pendant le chargement.',
+        enable: 'Changer de HUD automatiquement',
+        current: 'Profil actuel',
+        forced: 'Profil',
+        automatic: 'Automatique',
+        dwell: 'Délai avant le changement',
+        mapping: 'HUD par profil',
+        pinned: 'Toujours actif',
+        note: 'Les HUD qui ne sont sélectionnés nulle part restent sous votre contrôle manuel. La récolte n\'a pas encore de signal de télémétrie, donc pas de profil.'
+      },
+      profiles: {
+        foot: 'À pied',
+        flight: 'Vol',
+        mining: 'Minage',
+        salvage: 'Récupération',
+        none: 'Aucun'
+      },
       noConnection: 'En attente du jeu …',
       names: {
         preview: 'Aperçu',

@@ -95,25 +95,26 @@ export function useHuds() {
     return initPromise
   }
 
-  async function open(id) {
+  /** `remember: false` opens a HUD only for now: it is not reopened on the next start. */
+  async function open(id, { remember = true } = {}) {
     error.value = ''
     const layout = layoutOf(id)
     const { scale, opacity } = styleOf(id)
     try {
       const rect = await invoke('open_hud', { request: { id, rect: layout.rect ?? null, scale, opacity } })
       // The backend may have moved the window back onto a monitor
-      updateLayout(id, { rect, enabled: true })
+      updateLayout(id, remember ? { rect, enabled: true } : { rect })
       openState.value = { ...openState.value, [id]: true }
     } catch (err) {
       error.value = String(err)
     }
   }
 
-  async function close(id) {
+  async function close(id, { remember = true } = {}) {
     error.value = ''
     try {
       await invoke('close_hud', { id })
-      updateLayout(id, { enabled: false })
+      if (remember) updateLayout(id, { enabled: false })
       openState.value = { ...openState.value, [id]: false }
     } catch (err) {
       error.value = String(err)
