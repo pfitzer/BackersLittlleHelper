@@ -5,7 +5,7 @@
     </div>
 
     <div class="hud-content" :style="contentStyle">
-      <div class="hud-panel" :data-hud="hudId" :style="panelStyle">
+      <div ref="panel" class="hud-panel" :data-hud="hudId" :style="panelStyle">
         <div v-if="showFrame" class="hud-title">{{ $t(`hud.names.${hudId}`) }}</div>
         <HudRenderer v-if="layout.widgets.length" :layout="layout" :catalog="data.catalog.value" :fields="data.fields.value" :display="data.display.value" :contract="data.contract.value" />
         <div v-else class="hud-row" data-testid="not-available">{{ $t('hud.notAvailable') }}</div>
@@ -16,7 +16,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import HudRenderer from './hud/HudRenderer.vue'
@@ -29,6 +29,7 @@ const props = defineProps({
   mock: { type: Boolean, default: undefined }
 })
 
+const panel = ref(null)
 const editMode = ref(false)
 const style = ref({ scale: 1, opacity: 1, frame: false, backdrop: 0 })
 // The frame is always shown while editing, so the player sees the area of the window
@@ -51,6 +52,29 @@ const contentStyle = computed(() => ({
   opacity: style.value.opacity
 }))
 
+// The window must be big enough for the content (a saved size from an older layout can be too small).
+// It only ever grows here: the player can make it bigger, and the scale setting resizes it too.
+const WINDOW_MARGIN = 8
+async function fitToContent() {
+  const element = panel.value
+  if (!element) return
+  const rect = element.getBoundingClientRect()
+  const needWidth = rect.right + WINDOW_MARGIN
+  const needHeight = rect.bottom + WINDOW_MARGIN
+  if (needWidth <= window.innerWidth + 1 && needHeight <= window.innerHeight + 1) return
+  const ratio = window.devicePixelRatio || 1
+  try {
+    await invoke('resize_hud', {
+      id: props.hudId,
+      width: Math.ceil(Math.max(needWidth, window.innerWidth) * ratio),
+      height: Math.ceil(Math.max(needHeight, window.innerHeight) * ratio)
+    })
+  } catch (error) {
+    console.error('Error resizing HUD:', error)
+  }
+}
+let observer = null
+
 onMounted(async () => {
   try {
     const state = await invoke('hud_state', { id: props.hudId })
@@ -71,14 +95,21 @@ onMounted(async () => {
   } catch (error) {
     console.error('Error starting HUD data:', error)
   }
+  await nextTick()
+  fitToContent()
+  if (typeof window.ResizeObserver !== 'undefined' && panel.value) {
+    observer = new window.ResizeObserver(() => fitToContent())
+    observer.observe(panel.value)
+  }
 })
 
 onBeforeUnmount(() => {
+  observer?.disconnect()
   unlisten.forEach(stop => stop())
   data.dispose()
 })
 
-defineExpose({ editMode, style, layout, data, showFrame })
+defineExpose({ editMode, style, layout, data, showFrame, fitToContent })
 </script>
 
 <style scoped>
@@ -107,6 +138,8 @@ defineExpose({ editMode, style, layout, data, showFrame })
 }
 .hud-content { position: absolute; top: 0; left: 0; }
 .hud-panel {
+  /* as wide as the widgets: the border and the backdrop must never end in the middle of them */
+  width: max-content;
   margin: 28px 8px 8px;
   padding: 8px 12px;
   background: rgba(0, 11, 17, 0.6);

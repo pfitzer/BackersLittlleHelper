@@ -110,6 +110,24 @@ describe('HudShell', () => {
     expect(wrapper.find('.hud-title').exists()).toBe(true)
   })
 
+  it('asks for a bigger window when the content does not fit, and never for a smaller one', async () => {
+    const wrapper = await mountHud()
+    const panel = wrapper.find('.hud-panel').element
+    panel.getBoundingClientRect = () => ({ right: window.innerWidth + 200, bottom: 50 })
+    invoke.mockClear()
+
+    await wrapper.vm.fitToContent()
+
+    expect(invoke).toHaveBeenCalledWith('resize_hud', expect.objectContaining({ id: 'preview', width: expect.any(Number), height: window.innerHeight }))
+    const { width } = invoke.mock.calls.find(call => call[0] === 'resize_hud')[1]
+    expect(width).toBeGreaterThanOrEqual(window.innerWidth + 208)
+
+    invoke.mockClear()
+    panel.getBoundingClientRect = () => ({ right: 100, bottom: 50 })
+    await wrapper.vm.fitToContent()
+    expect(invoke).not.toHaveBeenCalledWith('resize_hud', expect.anything())
+  })
+
   it('only reacts to style updates for its own HUD', async () => {
     const wrapper = await mountHud()
 

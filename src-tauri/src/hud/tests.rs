@@ -111,3 +111,10 @@ fn huds_open_wide_and_low() {
     }
     assert_eq!(default_size("unknown"), DEFAULT_SIZE);
 }
+
+#[test]
+fn requested_window_sizes_stay_in_a_sensible_range() {
+    assert_eq!(clamp_window_size(0, 0), (100, 60));
+    assert_eq!(clamp_window_size(99_999, 99_999), (4000, 2000));
+    assert_eq!(clamp_window_size(1040, 240), (1040, 240));
+}

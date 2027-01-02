@@ -259,6 +259,24 @@ pub fn close_hud(app: AppHandle, id: String) -> Result<(), String> {
     Ok(())
 }
 
+/// A HUD page asks for a bigger window when its content does not fit (it never shrinks the window).
+#[tauri::command]
+pub fn resize_hud(app: AppHandle, id: String, width: u32, height: u32) -> Result<(), String> {
+    if !is_valid_id(&id) {
+        return Err(format!("unknown HUD `{id}`"));
+    }
+    if let Some(window) = app.get_webview_window(&label(&id)) {
+        let (width, height) = clamp_window_size(width, height);
+        window.set_size(PhysicalSize::new(width, height)).map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+/// Keeps a requested window size in a range that makes sense for a HUD.
+pub fn clamp_window_size(width: u32, height: u32) -> (u32, u32) {
+    (width.clamp(100, 4000), height.clamp(60, 2000))
+}
+
 #[tauri::command]
 pub fn list_huds(app: AppHandle) -> Vec<HudInfo> {
     HUD_IDS
