@@ -101,6 +101,7 @@ import { ref, onMounted, onActivated } from 'vue'
 import { useI18n } from "vue-i18n"
 import { BaseDirectory, readTextFile, exists, copyFile, readDir, remove, mkdir, stat } from '@tauri-apps/plugin-fs'
 import { homeDir, dirname, localDataDir } from '@tauri-apps/api/path'
+import { resolveLiveDirectory } from '../utils/gamePath'
 
 const { t: $t } = useI18n()
 
@@ -143,10 +144,10 @@ async function loadSettings() {
       const contents = await readTextFile(SETTINGS_FILE, { baseDir: BaseDirectory.AppData })
       const loadedSettings = JSON.parse(contents)
       settings.value = {
-        userDirectory: loadedSettings.installationDirectory ? `${loadedSettings.installationDirectory}\\StarCitizen\\LIVE\\user` : '',
+        userDirectory: loadedSettings.installationDirectory ? `${resolveLiveDirectory(loadedSettings.installationDirectory)}\\user` : '',
         backupDirectory: loadedSettings.backupDirectory || '',
         shaderDirectory: `${localDataPath}\\Star Citizen`,
-        logDirectory: loadedSettings.installationDirectory ? `${loadedSettings.installationDirectory}\\StarCitizen\\LIVE\\logs` : ''
+        logDirectory: loadedSettings.installationDirectory ? `${resolveLiveDirectory(loadedSettings.installationDirectory)}\\logs` : ''
       }
     }
 

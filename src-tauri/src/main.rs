@@ -92,9 +92,7 @@ fn launch_star_citizen(app: &tauri::AppHandle) {
         }
     };
 
-    let launcher_path = PathBuf::from(&settings.installation_directory)
-        .join("StarCitizen")
-        .join("LIVE")
+    let launcher_path = resolve_live_directory(&settings.installation_directory)
         .join("StarCitizen_Launcher.exe");
 
     if launcher_path.exists() {
@@ -104,6 +102,25 @@ fn launch_star_citizen(app: &tauri::AppHandle) {
             app,
             &format!("Star Citizen launcher not found at:\n{}", launcher_path.display())
         );
+    }
+}
+
+/// Returns the `StarCitizen/LIVE` directory for the configured installation directory.
+/// Only appends the segments that are missing, so `.../StarCitizen/LIVE` is not duplicated.
+fn resolve_live_directory(installation_directory: &str) -> PathBuf {
+    let base = PathBuf::from(installation_directory);
+    let names: Vec<String> = base
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy().to_lowercase())
+        .collect();
+    let n = names.len();
+
+    if n >= 2 && names[n - 2] == "starcitizen" && names[n - 1] == "live" {
+        base
+    } else if n >= 1 && names[n - 1] == "starcitizen" {
+        base.join("LIVE")
+    } else {
+        base.join("StarCitizen").join("LIVE")
     }
 }
 
@@ -166,4 +183,33 @@ fn main() {
         })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn appends_missing_segments() {
+        assert_eq!(
+            resolve_live_directory("E:/RSI"),
+            PathBuf::from("E:/RSI").join("StarCitizen").join("LIVE")
+        );
+        assert_eq!(
+            resolve_live_directory("E:/RSI/StarCitizen"),
+            PathBuf::from("E:/RSI/StarCitizen").join("LIVE")
+        );
+    }
+
+    #[test]
+    fn does_not_duplicate_segments() {
+        assert_eq!(
+            resolve_live_directory("E:/RSI/StarCitizen/LIVE"),
+            PathBuf::from("E:/RSI/StarCitizen/LIVE")
+        );
+        assert_eq!(
+            resolve_live_directory("E:/RSI/starcitizen/live/"),
+            PathBuf::from("E:/RSI/starcitizen/live/")
+        );
+    }
 }
