@@ -33,3 +33,49 @@
 .hud-log ul { list-style: none; margin: 2px 0 0; padding: 0; }
 .hud-log li { display: flex; gap: 8px; font-size: 12px; opacity: 0.9; }
 .hud-log-time { opacity: 0.55; }
+
+/* Graphics */
+.hud-row-widgets { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.hud-row-widgets > * { flex: 1; min-width: 0; }
+.hud-row-widgets .hud-value { flex-direction: column; align-items: flex-start; gap: 0; }
+.hud-row-widgets .hud-value .hud-w-text { font-size: 14px; }
+
+.hud-ring, .hud-body, .hud-thermo, .hud-pulse { text-align: center; }
+.hud-ring svg { width: 72px; height: 72px; }
+.hud-ring-track { fill: none; stroke: rgba(59, 130, 246, 0.18); stroke-width: 9; }
+.hud-ring-arc { fill: none; stroke: #3b82f6; stroke-width: 9; filter: drop-shadow(0 0 3px rgba(59, 130, 246, 0.8)); transition: stroke-dasharray 0.2s linear; }
+.hud-ring-text { fill: #e2e8f0; font-size: 19px; font-weight: 700; }
+.hud-level-warning .hud-ring-arc, .hud-level-danger .hud-ring-arc, .hud-level-critical .hud-ring-arc { stroke: var(--hud-level); filter: drop-shadow(0 0 3px var(--hud-level)); }
+
+.hud-body svg { width: 56px; height: 112px; }
+.hud-body-outline { fill: none; stroke: rgba(59, 130, 246, 0.7); stroke-width: 1.5; }
+.hud-body-fill { fill: #3b82f6; fill-opacity: 0.55; stroke: none; }
+.hud-level-warning .hud-body-fill, .hud-level-danger .hud-body-fill, .hud-level-critical .hud-body-fill { fill: var(--hud-level); fill-opacity: 0.7; }
+.hud-level-critical .hud-body svg, .hud-body.hud-level-critical svg { animation: hud-blink 0.8s steps(2, start) infinite; }
+
+.hud-pulse svg { width: 100%; max-width: 96px; height: 34px; }
+.hud-pulse-line { fill: none; stroke: #3b82f6; stroke-width: 2; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.hud-pulse[data-active="true"] .hud-pulse-line { animation: hud-sweep 1s linear infinite; }
+.hud-pulse[data-active="false"] .hud-pulse-line { stroke-dashoffset: 0; opacity: 0.35; }
+.hud-level-warning .hud-pulse-line, .hud-level-danger .hud-pulse-line, .hud-level-critical .hud-pulse-line { stroke: var(--hud-level); }
+@keyframes hud-sweep { to { stroke-dashoffset: 0; } }
+
+.hud-thermo { display: flex; align-items: center; gap: 6px; text-align: left; font-size: 12px; }
+.hud-thermo svg { width: 24px; height: 80px; flex: none; }
+.hud-thermo-tube { fill: rgba(59, 130, 246, 0.12); stroke: rgba(59, 130, 246, 0.6); stroke-width: 1; }
+.hud-thermo-zone { opacity: 0.55; }
+.hud-zone-warning { fill: #facc15; }
+.hud-zone-danger { fill: #fb923c; }
+.hud-zone-critical { fill: #ef4444; }
+.hud-thermo-bulb { fill: #3b82f6; }
+.hud-thermo-marker { stroke: #fff; stroke-width: 2; }
+.hud-level-warning .hud-thermo-bulb, .hud-level-danger .hud-thermo-bulb, .hud-level-critical .hud-thermo-bulb { fill: var(--hud-level); }
+
+.hud-contract { border-top: 1px solid rgba(59, 130, 246, 0.35); padding-top: 6px; }
+.hud-contract.pending { opacity: 0.7; }
+.hud-contract.none { opacity: 0.5; }
+.hud-contract-title { font-weight: 600; }
+.hud-contract-giver, .hud-contract-time { opacity: 0.7; font-size: 12px; }
+.hud-contract-objective { font-size: 12px; margin: 2px 0; }
+.hud-contract-progress { display: flex; align-items: center; gap: 8px; }
+.hud-contract-progress .hud-bar-track { flex: 1; }

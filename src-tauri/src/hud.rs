@@ -39,6 +39,14 @@ pub const HUD_IDS: [&str; 5] = ["preview", "flight", "mining", "salvage", "onfoo
 
 const LABEL_PREFIX: &str = "hud-";
 const DEFAULT_SIZE: (u32, u32) = (420, 240);
+
+/// The size a HUD opens with when it has no saved one: the on-foot HUD is a tall column.
+pub fn default_size(id: &str) -> (u32, u32) {
+    match id {
+        "onfoot" => (380, 700),
+        _ => DEFAULT_SIZE,
+    }
+}
 const MIN_SIZE: (u32, u32) = (120, 60);
 const DEFAULT_OFFSET: i32 = 40;
 
@@ -121,25 +129,26 @@ pub fn is_on_screen(rect: &Rect, monitors: &[Rect]) -> bool {
 }
 
 /// Where a HUD opens when it has no (valid) saved position: the top left of the first monitor.
-pub fn default_rect(monitors: &[Rect]) -> Rect {
+pub fn default_rect(monitors: &[Rect], id: &str) -> Rect {
+    let size = default_size(id);
     let origin = monitors.first().map_or((0, 0), |m| (m.x, m.y));
     Rect {
         x: origin.0 + DEFAULT_OFFSET,
         y: origin.1 + DEFAULT_OFFSET,
-        width: DEFAULT_SIZE.0,
-        height: DEFAULT_SIZE.1,
+        width: size.0,
+        height: size.1,
     }
 }
 
 /// The saved rectangle if it is on a monitor, otherwise the default. Sizes are kept usable.
-pub fn resolve_rect(saved: Option<Rect>, monitors: &[Rect]) -> Rect {
+pub fn resolve_rect(saved: Option<Rect>, monitors: &[Rect], id: &str) -> Rect {
     match saved {
         Some(rect) if is_on_screen(&rect, monitors) => Rect {
             width: rect.width.max(MIN_SIZE.0),
             height: rect.height.max(MIN_SIZE.1),
             ..rect
         },
-        _ => default_rect(monitors),
+        _ => default_rect(monitors, id),
     }
 }
 
@@ -195,7 +204,7 @@ pub async fn open_hud(app: AppHandle, huds: State<'_, Huds>, request: OpenReques
     let style = clamp_style(request.scale.unwrap_or(1.0), request.opacity.unwrap_or(1.0));
     huds.styles.lock().unwrap().insert(request.id.clone(), style);
 
-    let rect = resolve_rect(request.rect, &monitor_rects(&app));
+    let rect = resolve_rect(request.rect, &monitor_rects(&app), &request.id);
 
     if let Some(window) = app.get_webview_window(&label) {
         // Already open: just move it to the requested place and refresh the style.

@@ -59,8 +59,8 @@ fn a_window_on_an_unplugged_monitor_is_off_screen() {
 fn resolve_keeps_a_visible_rect_and_fixes_tiny_sizes() {
     let monitors = two_monitors();
 
-    assert_eq!(resolve_rect(Some(monitor(100, 100, 500, 300)), &monitors), monitor(100, 100, 500, 300));
-    assert_eq!(resolve_rect(Some(monitor(100, 100, 10, 10)), &monitors), monitor(100, 100, MIN_SIZE.0, MIN_SIZE.1));
+    assert_eq!(resolve_rect(Some(monitor(100, 100, 500, 300)), &monitors, "preview"), monitor(100, 100, 500, 300));
+    assert_eq!(resolve_rect(Some(monitor(100, 100, 10, 10)), &monitors, "preview"), monitor(100, 100, MIN_SIZE.0, MIN_SIZE.1));
 }
 
 #[test]
@@ -68,14 +68,14 @@ fn resolve_falls_back_to_the_default_for_missing_or_off_screen_rects() {
     let monitors = vec![monitor(0, 0, 1920, 1080)];
     let expected = Rect { x: DEFAULT_OFFSET, y: DEFAULT_OFFSET, width: DEFAULT_SIZE.0, height: DEFAULT_SIZE.1 };
 
-    assert_eq!(resolve_rect(None, &monitors), expected);
-    assert_eq!(resolve_rect(Some(monitor(-5000, 0, 400, 200)), &monitors), expected);
+    assert_eq!(resolve_rect(None, &monitors, "preview"), expected);
+    assert_eq!(resolve_rect(Some(monitor(-5000, 0, 400, 200)), &monitors, "preview"), expected);
 }
 
 #[test]
 fn default_position_follows_the_first_monitor_and_survives_no_monitor() {
-    assert_eq!(default_rect(&[monitor(-1920, 0, 1920, 1080)]).x, -1920 + DEFAULT_OFFSET);
-    assert_eq!(default_rect(&[]).x, DEFAULT_OFFSET);
+    assert_eq!(default_rect(&[monitor(-1920, 0, 1920, 1080)], "preview").x, -1920 + DEFAULT_OFFSET);
+    assert_eq!(default_rect(&[], "preview").x, DEFAULT_OFFSET);
 }
 
 #[test]
@@ -95,4 +95,16 @@ fn invalid_shortcuts_are_refused() {
     assert!(parse_combo("Ctrl+H+K").is_err());
     assert!(parse_combo("Ctrl+F25").is_err());
     assert!(parse_combo("Ctrl+Enter").is_err());
+}
+
+#[test]
+fn the_on_foot_hud_opens_tall_and_the_others_with_the_default_size() {
+    let monitors = vec![monitor(0, 0, 1920, 1080)];
+
+    let onfoot = default_rect(&monitors, "onfoot");
+    let preview = default_rect(&monitors, "preview");
+
+    assert!(onfoot.height > onfoot.width);
+    assert_eq!((preview.width, preview.height), DEFAULT_SIZE);
+    assert_eq!(default_size("unknown"), DEFAULT_SIZE);
 }

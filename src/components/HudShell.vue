@@ -7,7 +7,7 @@
     <div class="hud-content" :style="contentStyle">
       <div class="hud-panel" :data-hud="hudId">
         <div class="hud-title">{{ $t(`hud.names.${hudId}`) }}</div>
-        <HudRenderer v-if="layout.widgets.length" :layout="layout" :catalog="data.catalog.value" :fields="data.fields.value" :display="data.display.value" />
+        <HudRenderer v-if="layout.widgets.length" :layout="layout" :catalog="data.catalog.value" :fields="data.fields.value" :display="data.display.value" :contract="data.contract.value" />
         <div v-else class="hud-row" data-testid="not-available">{{ $t('hud.notAvailable') }}</div>
         <div v-if="layout.widgets.length && !data.connected.value" class="hud-row hud-offline" data-testid="offline">{{ $t('hud.noConnection') }}</div>
       </div>

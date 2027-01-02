@@ -259,6 +259,8 @@ const messages = {
         salvage: 'Salvage',
         none: 'None'
       },
+      contract: 'Contract',
+      noContract: 'No tracked contract',
       noConnection: 'Waiting for the game …',
       names: {
         preview: 'Preview',
@@ -628,6 +630,8 @@ const messages = {
         salvage: 'Bergung',
         none: 'Keines'
       },
+      contract: 'Vertrag',
+      noContract: 'Kein verfolgter Vertrag',
       noConnection: 'Warte auf das Spiel …',
       names: {
         preview: 'Vorschau',
@@ -997,6 +1001,8 @@ const messages = {
         salvage: 'Récupération',
         none: 'Aucun'
       },
+      contract: 'Contrat',
+      noContract: 'Aucun contrat suivi',
       noConnection: 'En attente du jeu …',
       names: {
         preview: 'Aperçu',
