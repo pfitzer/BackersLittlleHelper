@@ -80,6 +80,12 @@ The application uses Vue 3 Composition API with composables for shared logic:
      - macOS: `~/Library/Application Support/com.backers-little-helper/`
      - Linux: `~/.config/com.backers-little-helper/`
 
+4. **Telemetry backend** (`src-tauri/src/telemetry.rs`, Windows only):
+   - One connection to the game's local telemetry service (SDK crates from `cig-oss/starcitizen-sdk`, git dependencies pinned to one `sc-<version>` tag), shared by all windows
+   - Emits `telemetry://status` and throttled `telemetry://frame` events; commands `telemetry_connect`, `telemetry_disconnect`, `telemetry_status`, `telemetry_set_fields`, `telemetry_set_frame_rate`
+   - Never calls `TriggerGameAction` (developer licence). Needs `protoc` to build; tests run against `sc-telemetry-mock`
+   - Details: `docs/telemetry-backend.md`
+
 ### State Management
 
 No Vuex/Pinia - uses Vue 3 reactive refs in composables:
