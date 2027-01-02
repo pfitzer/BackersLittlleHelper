@@ -107,6 +107,48 @@
         </div>
       </div>
 
+      <!-- HUD overlays -->
+      <div class="card bg-base-300/50 backdrop-blur-md shadow-xl mb-6 border border-primary/20" data-section="huds">
+        <div class="card-body">
+          <h3 class="card-title text-secondary mb-1">{{ $t('hud.title') }}</h3>
+          <p class="text-sm opacity-70">{{ $t('hud.intro') }}</p>
+          <p class="text-xs opacity-60 mb-2">{{ $t('hud.requirement') }}</p>
+
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <button class="btn btn-sm" :class="huds.editMode.value ? 'btn-primary' : 'btn-secondary'" data-action="edit-mode" @click="huds.setEditMode(!huds.editMode.value)">
+              {{ huds.editMode.value ? $t('hud.editModeOff') : $t('hud.editModeOn') }}
+            </button>
+            <label class="flex items-center gap-2 text-sm">{{ $t('hud.shortcut') }}
+              <input readonly class="input input-sm input-bordered w-44 font-mono text-center" :value="huds.editShortcut.value" data-control="shortcut" :placeholder="$t('hud.shortcutPress')" @keydown.prevent="captureShortcut" />
+            </label>
+            <span class="text-xs opacity-60">{{ $t('hud.shortcutHint') }}</span>
+          </div>
+
+          <div v-for="id in availableHuds" :key="id" class="py-3 border-t border-primary/10" :data-hud="id">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-semibold">{{ $t(`hud.names.${id}`) }}</span>
+              <div class="flex gap-2">
+                <button class="btn btn-sm btn-secondary" data-action="reset" @click="huds.resetLayout(id)">{{ $t('hud.reset') }}</button>
+                <button v-if="!huds.openState.value[id]" class="btn btn-sm btn-primary" data-action="open" @click="huds.open(id)">{{ $t('hud.open') }}</button>
+                <button v-else class="btn btn-sm btn-secondary" data-action="close" @click="huds.close(id)">{{ $t('hud.close') }}</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-4 text-sm">
+              <label class="flex items-center gap-2">{{ $t('hud.scale') }}
+                <input type="range" min="0.5" max="3" step="0.1" class="range range-xs w-40" :value="huds.styleOf(id).scale" data-control="scale" @input="huds.setStyle(id, { scale: Number($event.target.value) })" />
+                <span class="font-mono w-10">{{ huds.styleOf(id).scale.toFixed(1) }}</span>
+              </label>
+              <label class="flex items-center gap-2">{{ $t('hud.opacity') }}
+                <input type="range" min="0.2" max="1" step="0.05" class="range range-xs w-40" :value="huds.styleOf(id).opacity" data-control="opacity" @input="huds.setStyle(id, { opacity: Number($event.target.value) })" />
+                <span class="font-mono w-10">{{ Math.round(huds.styleOf(id).opacity * 100) }}%</span>
+              </label>
+            </div>
+          </div>
+
+          <p v-if="huds.error.value" class="text-sm text-error mt-2" data-testid="hud-error">{{ huds.error.value }}</p>
+        </div>
+      </div>
+
       <!-- Live data -->
       <div v-if="connected" class="card bg-base-300/50 backdrop-blur-md shadow-xl mb-6 border border-primary/20" data-section="live">
         <div class="card-body">
@@ -130,6 +172,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTelemetry, isTelemetrySupported, PREVIEW_FIELDS } from '../composables/useTelemetry'
+import { useHuds, AVAILABLE_HUDS } from '../composables/useHuds'
 
 defineEmits(['navigate-to'])
 
@@ -139,6 +182,28 @@ const {
   init, connect, disconnect, setAutoConnect, acceptPrivacy, readGameConfig
 } = useTelemetry()
 
+const huds = useHuds()
+const availableHuds = AVAILABLE_HUDS
+
+function shortcutFromEvent(event) {
+  const code = event.code
+  let key = null
+  if (/^Key[A-Z]$/.test(code)) key = code.slice(3)
+  else if (/^Digit\d$/.test(code)) key = code.slice(5)
+  else if (/^F([1-9]|1\d|2[0-4])$/.test(code)) key = code
+  if (!key) return null
+  const parts = []
+  if (event.ctrlKey) parts.push('Ctrl')
+  if (event.altKey) parts.push('Alt')
+  if (event.shiftKey) parts.push('Shift')
+  if (!parts.length && !/^F/.test(key)) return null // letters and digits need a modifier
+  return [...parts, key].join('+')
+}
+
+function captureShortcut(event) {
+  const shortcut = shortcutFromEvent(event)
+  if (shortcut) huds.setEditShortcut(shortcut)
+}
 const supported = isTelemetrySupported()
 const previewFields = PREVIEW_FIELDS
 const issuesUrl = 'https://github.com/pfitzer/BackersLittlleHelper/issues'
@@ -167,6 +232,7 @@ const errorText = computed(() => {
 onMounted(async () => {
   if (!supported) return
   await init()
+  await huds.init()
   await readGameConfig()
 })
 
