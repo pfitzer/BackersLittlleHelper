@@ -19,6 +19,8 @@ export default [
         setInterval: 'readonly',
         clearInterval: 'readonly',
         DOMParser: 'readonly',
+        URL: 'readonly',
+        URLSearchParams: 'readonly',
         confirm: 'readonly',
         alert: 'readonly',
         // Node/Test globals
