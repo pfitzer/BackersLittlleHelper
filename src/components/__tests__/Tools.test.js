@@ -4,6 +4,10 @@ import Tools from '../Tools.vue'
 import { createI18n } from 'vue-i18n'
 
 // Mock Tauri APIs
+vi.mock('@tauri-apps/plugin-dialog', () => ({
+  ask: vi.fn()
+}))
+
 vi.mock('@tauri-apps/plugin-fs', () => ({
   BaseDirectory: { AppData: 'AppData' },
   writeTextFile: vi.fn(),
@@ -290,8 +294,9 @@ describe('Tools.vue', () => {
     ])
     remove.mockResolvedValue()
 
-    // Mock window.confirm
-    global.confirm = vi.fn().mockReturnValue(true)
+    // Confirm the native dialog
+    const { ask } = await import('@tauri-apps/plugin-dialog')
+    ask.mockResolvedValue(true)
 
     const wrapper = mount(Tools, {
       global: {
@@ -323,8 +328,9 @@ describe('Tools.vue', () => {
     localDataDir.mockResolvedValue('C:\\Users\\test\\AppData\\Local\\')
     remove.mockResolvedValue()
 
-    // Mock window.confirm
-    global.confirm = vi.fn().mockReturnValue(true)
+    // Confirm the native dialog
+    const { ask } = await import('@tauri-apps/plugin-dialog')
+    ask.mockResolvedValue(true)
 
     const wrapper = mount(Tools, {
       global: {
@@ -342,6 +348,36 @@ describe('Tools.vue', () => {
     expect(wrapper.vm.statusType).toBe('success')
   })
 
+  it('waits for the confirmation before deleting anything', async () => {
+    const { exists, readTextFile, remove } = await import('@tauri-apps/plugin-fs')
+    const { homeDir, localDataDir } = await import('@tauri-apps/api/path')
+    const { ask } = await import('@tauri-apps/plugin-dialog')
+
+    exists.mockResolvedValue(true)
+    readTextFile.mockResolvedValue(JSON.stringify({
+      installationDirectory: 'C:\\test\\install',
+      backupDirectory: 'C:\\test\\backup'
+    }))
+    homeDir.mockResolvedValue('C:\\Users\\test')
+    localDataDir.mockResolvedValue('C:\\Users\\test\\AppData\\Local\\')
+    remove.mockResolvedValue()
+
+    let answer
+    ask.mockReturnValue(new Promise(resolve => { answer = resolve }))
+
+    const wrapper = mount(Tools, { global: { plugins: [i18n] } })
+    await wrapper.vm.$nextTick()
+    await new Promise(resolve => setTimeout(resolve, 100))
+
+    const deletion = wrapper.vm.deleteDirectory('user')
+    await new Promise(resolve => setTimeout(resolve, 20))
+    expect(remove).not.toHaveBeenCalled()
+
+    answer(true)
+    await deletion
+    expect(remove).toHaveBeenCalledTimes(1)
+  })
+
   it('cancels delete when confirmation is rejected', async () => {
     const { exists, readTextFile, remove } = await import('@tauri-apps/plugin-fs')
     const { homeDir, localDataDir } = await import('@tauri-apps/api/path')
@@ -355,8 +391,9 @@ describe('Tools.vue', () => {
     localDataDir.mockResolvedValue('C:\\Users\\test\\AppData\\Local\\')
     remove.mockResolvedValue()
 
-    // Mock window.confirm to return false
-    global.confirm = vi.fn().mockReturnValue(false)
+    // Reject the native dialog
+    const { ask } = await import('@tauri-apps/plugin-dialog')
+    ask.mockResolvedValue(false)
 
     const wrapper = mount(Tools, {
       global: {

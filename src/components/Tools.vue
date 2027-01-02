@@ -101,6 +101,7 @@ import { ref, onMounted, onActivated } from 'vue'
 import { useI18n } from "vue-i18n"
 import { BaseDirectory, readTextFile, exists, copyFile, readDir, remove, mkdir, stat } from '@tauri-apps/plugin-fs'
 import { homeDir, dirname, localDataDir } from '@tauri-apps/api/path'
+import { ask } from '@tauri-apps/plugin-dialog'
 import { resolveLiveDirectory } from '../utils/gamePath'
 
 const { t: $t } = useI18n()
@@ -337,7 +338,10 @@ async function deleteDirectory(type) {
   const path = getDirectoryPath(type)
   if (!path) return
 
-  if (!confirm($t('tools.confirmDelete'))) return
+  // window.confirm() does not block in the Tauri webview, so the deletion would run before
+  // the user answers. Use the async native dialog and wait for the answer.
+  const confirmed = await ask($t('tools.confirmDelete'), { kind: 'warning' })
+  if (!confirmed) return
 
   statusMessage.value = $t('tools.deleting')
   statusType.value = 'info'
