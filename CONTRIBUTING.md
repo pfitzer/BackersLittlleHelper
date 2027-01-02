@@ -51,6 +51,19 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
    ```
 8. Open a Pull Request
 
+## Compliance checklist (Star Citizen SDK licence)
+
+Every pull request that touches telemetry or HUDs must keep to the
+[Star Citizen Developer Terms and Licence](licenses/starcitizen-sdk/LICENSE):
+
+- [ ] Free: no ads, sponsorship, paywalls, paid bundles or donor benefits
+- [ ] No `TriggerGameAction`, no automation, no gameplay action caused by a telemetry update
+- [ ] Star Citizen only, no other titles
+- [ ] Local only: no telemetry data leaves the PC, no tracking; no passwords or tokens stored
+- [ ] No game artwork or logos, and nothing from the SDK `assets/` folder
+- [ ] Own name and branding, shown as unofficial and not endorsed by RSI or CIG
+- [ ] Licence and notices updated when the pinned SDK tag changes (`licenses/`)
+
 ## Development Setup
 
 1. Install prerequisites:

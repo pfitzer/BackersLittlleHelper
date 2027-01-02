@@ -67,10 +67,13 @@
       </svg>
       <span>{{ saveMessage }}</span>
     </div>
+
+    <About />
   </div>
 </template>
 
 <script setup>
+import About from './About.vue'
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { open } from '@tauri-apps/plugin-dialog'
