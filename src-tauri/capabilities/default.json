@@ -8,6 +8,7 @@
     "dialog:allow-open",
     "dialog:allow-save",
     "core:path:default",
+    "core:event:default",
     "shell:allow-open",
     "http:default",
     {

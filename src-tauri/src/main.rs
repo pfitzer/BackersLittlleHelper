@@ -1,6 +1,17 @@
 // Prevents additional console window on Windows in release
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(windows)]
+mod telemetry;
+
+/// The telemetry HUD backend is Windows only; other platforms build without it.
+#[cfg(not(windows))]
+mod telemetry {
+    pub fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+        builder
+    }
+}
+
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::Manager;
 use tauri_plugin_dialog::DialogExt;
@@ -125,7 +136,7 @@ fn resolve_live_directory(installation_directory: &str) -> PathBuf {
 }
 
 fn main() {
-    tauri::Builder::default()
+    telemetry::register(tauri::Builder::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_shell::init())

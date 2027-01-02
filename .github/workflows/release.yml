@@ -29,6 +29,11 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
+      # The Star Citizen SDK crates (telemetry) compile .proto files at build time
+      - name: Install protoc
+        run: choco install protoc --no-progress -y
+        shell: pwsh
+
       - name: Install dependencies
         run: npm ci
 

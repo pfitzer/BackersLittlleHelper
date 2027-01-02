@@ -1,0 +1,68 @@
+# Telemetry backend
+
+The HUD overlays (epic #250) are fed by the official Star Citizen telemetry service. The Rust
+backend owns **one** connection and shares it with all windows. Windows only: the SDK crates are
+`cfg(windows)` dependencies, other platforms build without the feature.
+
+Code: `src-tauri/src/telemetry.rs` (tests in `src-tauri/src/telemetry/tests.rs`).
+
+## Requirements
+
+- Rust 1.88 or later
+- The Protocol Buffers compiler `protoc` on the `PATH` (the SDK's build script compiles the
+  `.proto` files). Windows: `winget install Google.Protobuf` or `choco install protoc`
+- CI installs it with Chocolatey (`test.yml` job `rust`, `release.yml`)
+
+## SDK version
+
+The crates are git dependencies pinned to one tag, `sc-5.0.5` (game version 5.0.0, see the
+SDK's `SDK_VERSION.md`). **All SDK crates must use the same tag.** For a new game version bump
+the tag in `src-tauri/Cargo.toml` for `sc-telemetry-client`, `sc-telemetry-proto`,
+`sc-field-catalog` and `sc-telemetry-mock`, then run `cargo test`.
+
+## Events (backend -> frontend)
+
+| Event | Payload | When |
+|---|---|---|
+| `telemetry://status` | `{ state, lastError }` | The connection state changes. `state` is `disconnected`, `connecting`, `connected`, `stale` or `rejected` (passphrase refused) |
+| `telemetry://frame` | `{ sequence, fields }` | About 10 Hz (configurable, 1 to 30 Hz). `fields` holds only the requested field ids; `null` means the frame has no data for it (never zero) |
+
+Field ids and their meaning come from the SDK's `sc-field-catalog` (for example `speed`, `alt`,
+`master_mode`, `operator_mode`, `locomotion`, `health`). Values are numbers, booleans, strings,
+`{ ordinal, name }` (enums), `{ current, max }` (gauges) or `{ enabled, active }`.
+
+## Commands (frontend -> backend)
+
+| Command | Purpose |
+|---|---|
+| `telemetry_connect(passphrase?, addr?)` | Connect (default `127.0.0.1:2942`). Replaces an existing connection. Only local addresses are accepted |
+| `telemetry_disconnect()` | Stop the connection |
+| `telemetry_status()` | Current status payload |
+| `telemetry_set_fields(fields)` | Fields to include in each frame; unknown ids are refused. `locomotion` and `operator_mode` (profile detection) are always included |
+| `telemetry_set_frame_rate(hz)` | Frames per second sent to the frontend (1 to 30) |
+
+A refused passphrase sets `rejected` and the game task stops dialling. The next `telemetry_connect`
+waits one second before its first call, so a regenerated passphrase does not cause a retry storm.
+
+## Rules
+
+- The backend only reads. It never calls `TriggerGameAction`; game actions must stay an explicit
+  player decision (developer licence, #248).
+- Telemetry is player data: the connection is local only and nothing is sent anywhere else.
+
+## Testing without the game
+
+`cargo test` runs the backend against the SDK's `sc-telemetry-mock` (frames, passphrase, throttling,
+rejection, reconnect). The Telemetry Viewer from the SDK releases can be used to check the game side.
+
+## Spike #238: status
+
+| Question | Status |
+|---|---|
+| `protoc` + git dependency on `sc-*` tags build on Windows | Yes, locally (Rust 1.100, protoc 36.2). CI: verified by the `rust` job of `test.yml` |
+| SDK tag for the current live game version | `sc-5.0.5` (game 5.0.0) |
+| `127.0.0.1:2942` reachable from the app while the game runs, firewall prompt | To test with the game |
+| Transparent, always-on-top, click-through overlay above the game (windowed/borderless), focus | To test with the game. Exclusive fullscreen cannot work |
+| Multi-monitor, mixed DPI, hot-plug | To test |
+| Easy Anti-Cheat (separate window only, no injection) | To test with the game |
+| Performance of several WebView2 overlays | To test |
