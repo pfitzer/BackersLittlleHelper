@@ -121,7 +121,7 @@ fn set_fields_validates_ids_and_keeps_the_detector_fields() {
     assert!(telemetry.set_fields(vec!["speed".into(), "nope".into()]).unwrap_err().contains("nope"));
 
     telemetry.set_fields(vec!["speed".into(), "locomotion".into()]).unwrap();
-    let fields = telemetry.shared.fields.lock().unwrap().clone();
+    let fields = telemetry.active_fields();
     assert_eq!(fields, vec!["locomotion", "operator_mode", "speed"]);
 }
 
@@ -276,4 +276,53 @@ fn the_backend_never_triggers_game_actions() {
             );
         }
     }
+}
+
+#[test]
+fn windows_subscribe_independently_and_the_frame_has_the_union() {
+    let telemetry = Telemetry::default();
+
+    telemetry.subscribe("hud-flight", vec!["speed".into()]).unwrap();
+    telemetry.subscribe("hud-onfoot", vec!["health".into(), "speed".into()]).unwrap();
+    assert_eq!(telemetry.active_fields(), vec!["locomotion", "operator_mode", "health", "speed"]);
+
+    telemetry.unsubscribe("hud-onfoot");
+    assert_eq!(telemetry.active_fields(), vec!["locomotion", "operator_mode", "speed"]);
+
+    telemetry.unsubscribe("hud-flight");
+    assert_eq!(telemetry.active_fields(), vec!["locomotion", "operator_mode"]);
+    assert!(telemetry.subscribe("hud-flight", vec!["nope".into()]).is_err());
+}
+
+#[test]
+fn the_catalog_describes_labels_units_kinds_and_limits() {
+    let catalog = field_catalog();
+    let health = catalog.iter().find(|info| info.id == "health").unwrap();
+
+    assert!(!health.label.is_empty());
+    assert!(catalog.len() > 100);
+    assert!(catalog.iter().any(|info| info.kind == "enum" && !info.states.is_empty()));
+    assert!(catalog.iter().any(|info| info.low.iter().any(Option::is_some)));
+}
+
+#[test]
+fn levels_follow_the_low_and_high_limits_of_the_catalog() {
+    // body_temp: low 35.5 / 35 / 34 and high 38 / 39 / 40
+    let def = field("body_temp").unwrap();
+
+    assert_eq!(level(def, 36.6), None);
+    assert_eq!(level(def, 35.5), Some("warning"));
+    assert_eq!(level(def, 34.0), Some("critical"));
+    assert_eq!(level(def, 38.5), Some("warning"));
+    assert_eq!(level(def, 39.0), Some("danger"));
+    assert_eq!(level(def, 41.0), Some("critical"));
+}
+
+#[test]
+fn a_missing_field_shows_a_dash_and_no_level() {
+    let payload = snapshot(&TelemetryStreamResponse::default(), &["health".to_owned(), "nope".to_owned()]);
+
+    assert_eq!(payload.fields["health"], Json::Null);
+    assert_eq!(payload.display["health"], Display { text: "—".into(), level: None, ratio: None });
+    assert!(!payload.display.contains_key("nope"));
 }

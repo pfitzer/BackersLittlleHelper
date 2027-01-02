@@ -5,16 +5,11 @@
     </div>
 
     <div class="hud-content" :style="contentStyle">
-      <div v-if="hudId === 'preview'" class="hud-panel" data-testid="preview">
-        <div class="hud-title">{{ $t('hud.names.preview') }}</div>
-        <div v-for="id in fields" :key="id" class="hud-row">
-          <span class="hud-label">{{ $t(`telemetry.live.fields.${id}`) }}</span>
-          <span class="hud-value" :data-field="id">{{ formatValue(values[id]) }}</span>
-        </div>
-      </div>
-      <div v-else class="hud-panel" data-testid="not-available">
+      <div class="hud-panel" :data-hud="hudId">
         <div class="hud-title">{{ $t(`hud.names.${hudId}`) }}</div>
-        <div class="hud-row">{{ $t('hud.notAvailable') }}</div>
+        <HudRenderer v-if="layout.widgets.length" :layout="layout" :catalog="data.catalog.value" :fields="data.fields.value" :display="data.display.value" />
+        <div v-else class="hud-row" data-testid="not-available">{{ $t('hud.notAvailable') }}</div>
+        <div v-if="layout.widgets.length && !data.connected.value" class="hud-row hud-offline" data-testid="offline">{{ $t('hud.noConnection') }}</div>
       </div>
     </div>
   </div>
@@ -24,15 +19,20 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import HudRenderer from './hud/HudRenderer.vue'
+import { useHudData } from '../composables/useHudData'
+import { loadHudLayout, layoutFields } from '../utils/hudLayouts'
 
-const props = defineProps({ hudId: { type: String, required: true } })
-
-const PREVIEW_FIELDS = ['locomotion', 'operator_mode', 'veh_name', 'speed', 'alt']
-const fields = PREVIEW_FIELDS
+const props = defineProps({
+  hudId: { type: String, required: true },
+  // undefined: fake data when not running inside Tauri
+  mock: { type: Boolean, default: undefined }
+})
 
 const editMode = ref(false)
 const style = ref({ scale: 1, opacity: 1 })
-const values = ref({})
+const layout = ref({ widgets: [] })
+const data = useHudData(`hud-${props.hudId}`, props.mock === undefined ? {} : { mock: props.mock })
 const unlisten = []
 
 // Scaling shrinks/grows the content inside the window, so the window size stays what the player set
@@ -44,13 +44,6 @@ const contentStyle = computed(() => ({
   opacity: style.value.opacity
 }))
 
-function formatValue(value) {
-  if (value === null || value === undefined) return '—'
-  if (typeof value === 'number') return Number.isInteger(value) ? String(value) : value.toFixed(1)
-  if (typeof value === 'object') return value.name ?? String(value.ordinal ?? '—')
-  return String(value)
-}
-
 onMounted(async () => {
   try {
     const state = await invoke('hud_state', { id: props.hudId })
@@ -60,17 +53,25 @@ onMounted(async () => {
       await listen('hud://edit-mode', event => { editMode.value = !!event.payload.enabled }),
       await listen('hud://style', event => {
         if (event.payload.id === props.hudId) style.value = { scale: event.payload.scale, opacity: event.payload.opacity }
-      }),
-      await listen('telemetry://frame', event => { values.value = event.payload.fields ?? {} })
+      })
     )
   } catch (error) {
     console.error('Error starting HUD:', error)
   }
+  try {
+    layout.value = await loadHudLayout(props.hudId)
+    if (layout.value.widgets.length) await data.start(layoutFields(layout.value))
+  } catch (error) {
+    console.error('Error starting HUD data:', error)
+  }
 })
 
-onBeforeUnmount(() => unlisten.forEach(stop => stop()))
+onBeforeUnmount(() => {
+  unlisten.forEach(stop => stop())
+  data.dispose()
+})
 
-defineExpose({ editMode, style, values, formatValue })
+defineExpose({ editMode, style, layout, data })
 </script>
 
 <style scoped>
@@ -106,5 +107,5 @@ defineExpose({ editMode, style, values, formatValue })
 }
 .hud-title { color: #3b82f6; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px; }
 .hud-row { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; }
-.hud-label { opacity: 0.7; }
+.hud-offline { opacity: 0.6; margin-top: 6px; }
 </style>

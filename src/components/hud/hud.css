@@ -1,0 +1,35 @@
+/* HUD widgets: RSI-inspired look of the app (sharp corners, blue glow), own styling, no CIG artwork */
+.hud-widgets { display: flex; flex-direction: column; gap: 6px; }
+.hud-w { font-family: monospace; color: #e2e8f0; font-size: 13px; }
+.hud-w-label { opacity: 0.7; text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; }
+
+.hud-value { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.hud-value .hud-w-text { font-size: 16px; font-weight: 600; }
+
+.hud-bar-track { height: 8px; margin-top: 3px; background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.4); }
+.hud-bar-fill { height: 100%; background: #3b82f6; box-shadow: 0 0 6px rgba(59, 130, 246, 0.8); transition: width 0.2s linear; }
+.hud-bar-head { display: flex; justify-content: space-between; }
+
+.hud-level-warning { --hud-level: #facc15; }
+.hud-level-danger { --hud-level: #fb923c; }
+.hud-level-critical { --hud-level: #ef4444; }
+.hud-level-warning .hud-bar-fill, .hud-level-danger .hud-bar-fill, .hud-level-critical .hud-bar-fill { background: var(--hud-level); box-shadow: 0 0 6px var(--hud-level); }
+.hud-level-warning .hud-w-text, .hud-level-danger .hud-w-text, .hud-level-critical .hud-w-text { color: var(--hud-level); }
+.hud-level-critical .hud-w-text, .hud-warning.active { animation: hud-blink 0.8s steps(2, start) infinite; }
+
+.hud-warning { padding: 3px 8px; border: 1px solid rgba(59, 130, 246, 0.25); opacity: 0.35; text-align: center; letter-spacing: 0.12em; }
+.hud-warning.active { opacity: 1; color: #fff; background: rgba(239, 68, 68, 0.75); border-color: #ef4444; }
+@keyframes hud-blink { 50% { opacity: 0.45; } }
+
+.hud-compass { display: flex; align-items: center; gap: 10px; }
+.hud-compass svg { width: 56px; height: 56px; flex: none; }
+.hud-compass-ring { fill: none; stroke: rgba(59, 130, 246, 0.6); stroke-width: 2; }
+.hud-compass-mark { fill: #e2e8f0; font-size: 9px; text-anchor: middle; }
+.hud-compass-needle { fill: #3b82f6; }
+
+.hud-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.hud-chip { padding: 1px 8px; border: 1px solid rgba(59, 130, 246, 0.6); background: rgba(59, 130, 246, 0.15); letter-spacing: 0.05em; }
+
+.hud-log ul { list-style: none; margin: 2px 0 0; padding: 0; }
+.hud-log li { display: flex; gap: 8px; font-size: 12px; opacity: 0.9; }
+.hud-log-time { opacity: 0.55; }
