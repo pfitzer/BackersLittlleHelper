@@ -29,6 +29,26 @@ describe('mockFrame', () => {
     expect(mockFrame(23, ['health']).display.health.level).toBe('critical') // 8 %
   })
 
+  it('covers every field of the flight layout, with annunciators and switches in the backend shapes', () => {
+    const fields = layoutFields(DEFAULT_LAYOUTS.flight)
+    const frames = [0, 7, 13, 22, 31, 47].map(seconds => mockFrame(seconds, fields))
+
+    for (const frame of frames) {
+      for (const id of fields) {
+        expect(frame.fields, id).toHaveProperty(id)
+        expect(frame.display[id].text, id).toEqual(expect.any(String))
+      }
+      expect(frame.fields.ann_hit.name).toMatch(/^(NOMINAL|OFF|MINOR_|MAJOR_)/)
+      expect(frame.fields.ifcs_esp).toEqual({ enabled: true, active: true })
+      expect(frame.display.shield_front.ratio).toBeGreaterThanOrEqual(0)
+      expect(frame.display.shield_front.ratio).toBeLessThanOrEqual(1)
+    }
+    // the missile annunciator reports a major issue at times
+    const missile = Array.from({ length: 40 }, (_, seconds) => mockFrame(seconds, ['ann_misl']).fields.ann_misl.name)
+    expect(missile).toContain('MAJOR_FLASHING')
+    expect(missile).toContain('NOMINAL')
+  })
+
   it('covers every field of the on-foot layout and delivers gauges in the backend shape', () => {
     const frame = mockFrame(5, layoutFields(DEFAULT_LAYOUTS.onfoot))
 

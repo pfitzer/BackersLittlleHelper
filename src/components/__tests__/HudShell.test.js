@@ -173,7 +173,7 @@ describe('HudShell', () => {
   })
 
   it('shows a placeholder for HUDs that are not built yet and does not subscribe', async () => {
-    const wrapper = await mountHud('flight')
+    const wrapper = await mountHud('mining')
 
     expect(wrapper.find('[data-testid="not-available"]').exists()).toBe(true)
     expect(invoke).not.toHaveBeenCalledWith('telemetry_subscribe', expect.anything())

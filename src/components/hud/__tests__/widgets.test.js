@@ -51,6 +51,12 @@ describe('HudBar', () => {
 describe('HudWarning', () => {
   const active = raw => mount(HudWarning, { props: { field: 'ann_misl', raw, text: 'MISSILE' } }).attributes('data-active')
 
+  it('warns for an annunciator with a major issue, not for a minor one', () => {
+    expect(active({ name: 'MAJOR_FLASHING' })).toBe('true')
+    expect(active({ name: 'MINOR_ON' })).toBe('false')
+    expect(active({ name: 'NOMINAL' })).toBe('false')
+  })
+
   it('is active for true and for an enabled, active availability', () => {
     expect(active(true)).toBe('true')
     expect(active({ enabled: true, active: true })).toBe('true')

@@ -23,7 +23,9 @@ import { BaseDirectory, exists, readTextFile } from '@tauri-apps/plugin-fs'
  * Widget types: value, bar, ring (round gauge), body (figure filled by a ratio), pulse (heart
  * line), thermo (thermometer with the catalog limits as bands; optional "min"/"max"), warning
  * (optional "text", "invert" to warn when the value is false), compass, chips, log, contract
- * (the tracked contract, no field), row (up to 4 widgets side by side) and column (up to 10
+ * (the tracked contract, no field), lamps (a lamp per field: annunciators, IFCS switches, bools;
+ * "fields" like chips), shield (the four shield faces: "fields" are exactly front, back, left,
+ * right), row (up to 4 widgets side by side) and column (up to 10
  * widgets stacked; may hold rows). Rows and columns are not nested in rows.
  *
  * Fields are ids of the SDK field catalog. Scale and opacity are not part of the layout: they
@@ -32,15 +34,63 @@ import { BaseDirectory, exists, readTextFile } from '@tauri-apps/plugin-fs'
 
 export const LAYOUT_FILE = 'hud-layouts.json'
 
-export const WIDGET_TYPES = ['value', 'bar', 'ring', 'body', 'pulse', 'thermo', 'warning', 'compass', 'chips', 'log', 'contract', 'row', 'column']
+export const WIDGET_TYPES = ['value', 'bar', 'ring', 'body', 'pulse', 'thermo', 'warning', 'compass', 'chips', 'log', 'contract', 'lamps', 'shield', 'row', 'column']
 
 const SINGLE_FIELD_TYPES = ['value', 'bar', 'ring', 'body', 'pulse', 'thermo', 'warning', 'compass', 'log']
 const MAX_ROW_WIDGETS = 4
 const MAX_COLUMN_WIDGETS = 10
+const MAX_LAMPS = 12
 
 export const DIRECTIONS = ['horizontal', 'vertical']
 const MAX_WIDGETS = 40
 const DEFAULT_LOG_ENTRIES = 5
+
+const FLIGHT_LAYOUT = {
+  direction: 'horizontal',
+  widgets: [
+    {
+      type: 'column',
+      widgets: [
+        { type: 'chips', fields: ['veh_name', 'master_mode'] },
+        { type: 'value', field: 'speed' },
+        { type: 'row', widgets: [{ type: 'value', field: 'alt' }, { type: 'value', field: 'radar_alt' }] },
+        { type: 'row', widgets: [{ type: 'value', field: 'vsi' }, { type: 'value', field: 'g_current' }] }
+      ]
+    },
+    {
+      type: 'column',
+      widgets: [
+        { type: 'compass', field: 'heading' },
+        { type: 'chips', fields: ['gear', 'vtol', 'is_landed'] }
+      ]
+    },
+    {
+      type: 'column',
+      widgets: [
+        { type: 'shield', fields: ['shield_front', 'shield_back', 'shield_left', 'shield_right'] },
+        { type: 'bar', field: 'hull' }
+      ]
+    },
+    {
+      type: 'column',
+      widgets: [
+        { type: 'bar', field: 'h2_fuel' },
+        { type: 'bar', field: 'qt_fuel' },
+        { type: 'bar', field: 'boost_reserves' },
+        { type: 'lamps', fields: ['ifcs_coupled', 'ifcs_esp', 'ifcs_cruise', 'ifcs_speed_limiter'] }
+      ]
+    },
+    {
+      type: 'column',
+      widgets: [
+        { type: 'chips', fields: ['qt_state', 'qt_dest'] },
+        { type: 'row', widgets: [{ type: 'value', field: 'qt_eta' }, { type: 'value', field: 'qt_dist' }] },
+        { type: 'warning', field: 'ann_misl', text: 'MISSILE' },
+        { type: 'lamps', fields: ['ann_pwr', 'ann_wpn', 'ann_thr', 'ann_shld', 'ann_cool', 'ann_qdrv', 'ann_radr', 'ann_prox', 'ann_hit', 'ann_misl'] }
+      ]
+    }
+  ]
+}
 
 const ONFOOT_LAYOUT = {
   direction: 'horizontal',
@@ -135,6 +185,7 @@ const PREVIEW_LAYOUT = {
 }
 
 export const DEFAULT_LAYOUTS = {
+  flight: FLIGHT_LAYOUT,
   onfoot: ONFOOT_LAYOUT,
   preview: PREVIEW_LAYOUT
 }
@@ -161,9 +212,14 @@ function normalizeWidget(widget, known, inRow = false, inColumn = false) {
     return widgets.length ? { type: 'row', widgets } : null
   }
 
-  if (widget.type === 'chips') {
+  if (widget.type === 'chips' || widget.type === 'lamps') {
     const fields = Array.isArray(widget.fields) ? widget.fields.filter(isKnown) : []
-    return fields.length ? { type: 'chips', fields } : null
+    return fields.length ? { type: widget.type, fields: fields.slice(0, MAX_LAMPS) } : null
+  }
+  if (widget.type === 'shield') {
+    // The position of a field is its face, so all four must be there
+    const valid = Array.isArray(widget.fields) && widget.fields.length === 4 && widget.fields.every(isKnown)
+    return valid ? { type: 'shield', fields: [...widget.fields] } : null
   }
   if (!SINGLE_FIELD_TYPES.includes(widget.type) || !isKnown(widget.field)) return null
 

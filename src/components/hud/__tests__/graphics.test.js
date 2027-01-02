@@ -7,6 +7,8 @@ import HudPulse from '../HudPulse.vue'
 import HudThermo from '../HudThermo.vue'
 import HudWarning from '../HudWarning.vue'
 import HudContract from '../HudContract.vue'
+import HudLamps from '../HudLamps.vue'
+import HudShield from '../HudShield.vue'
 import HudRenderer from '../HudRenderer.vue'
 
 const plugins = { global: { plugins: [i18n] } }
@@ -147,6 +149,48 @@ describe('HudContract', () => {
   it('says so when no contract is tracked, and dims a pending one', () => {
     expect(mount(HudContract, { props: { contract: null }, ...plugins }).find('[data-part="none"]').exists()).toBe(true)
     expect(mount(HudContract, { props: { contract: { ...contract, pending: true } }, ...plugins }).classes()).toContain('pending')
+  })
+})
+
+describe('HudLamps', () => {
+  const infos = { ann_hit: { label: 'HIT', longLabel: 'Hit Annunciator' }, ifcs_esp: { label: 'ESP' } }
+
+  it('shows one lamp per field with the state of its value', () => {
+    const wrapper = mount(HudLamps, {
+      props: { fields: ['ann_hit', 'ifcs_esp', 'missing'], infos, raws: { ann_hit: { name: 'MAJOR_FLASHING' }, ifcs_esp: { enabled: true, active: false } } }
+    })
+
+    const lamp = id => wrapper.find(`[data-field="${id}"]`)
+    expect(lamp('ann_hit').attributes('data-state')).toBe('major')
+    expect(lamp('ann_hit').attributes('data-flash')).toBe('true')
+    expect(lamp('ann_hit').text()).toBe('HIT')
+    expect(lamp('ifcs_esp').attributes('data-state')).toBe('idle')
+    expect(lamp('missing').attributes('data-state')).toBe('unknown')
+    expect(lamp('missing').text()).toBe('missing')
+  })
+})
+
+describe('HudShield', () => {
+  const fields = ['f', 'b', 'l', 'r']
+  const filled = (wrapper, face) => wrapper.find(`[data-face="${face}"] [data-part="arc"]`).attributes('stroke-dasharray')
+
+  it('draws each face with its own ratio, in the order front, back, left, right', () => {
+    const displays = { f: { ratio: 1 }, b: { ratio: 0.5 }, l: { ratio: 0.25 }, r: { ratio: 0 } }
+    const wrapper = mount(HudShield, { props: { fields, displays }, ...plugins })
+
+    expect(filled(wrapper, 'front')).toBe('100 100')
+    expect(filled(wrapper, 'back')).toBe('50 100')
+    expect(filled(wrapper, 'left')).toBe('25 100')
+    expect(filled(wrapper, 'right')).toBe('0 100')
+    expect(wrapper.text()).toContain('Shields')
+  })
+
+  it('is empty without data and takes the level of a face', () => {
+    const wrapper = mount(HudShield, { props: { fields, displays: { f: { ratio: 0.1, level: 'critical' } } }, ...plugins })
+
+    expect(filled(wrapper, 'back')).toBe('0 100')
+    expect(wrapper.find('[data-face="front"]').classes()).toContain('hud-level-critical')
+    expect(wrapper.find('[data-face="back"]').classes()).not.toContain('hud-level-critical')
   })
 })
 

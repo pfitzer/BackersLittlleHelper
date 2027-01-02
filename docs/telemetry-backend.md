@@ -170,3 +170,18 @@ The on-foot HUD (`onfoot`) has five columns: status (figure, oxygen, heart), nee
 hunger, thirst), temperatures and radiation, position data, contract. EVA uses the same HUD: the catalog
 has no suit oxygen or fuel field, so there is nothing extra to emphasise; the oxygen ring is
 already prominent.
+
+### Flight HUD (#244)
+
+Layout `flight` (five columns, opens as 1360 x 170): identity and master mode, speed, altitude, radar
+altitude, vertical speed, G; compass and gear/VTOL/landed chips; shield widget (four faces) and hull;
+H2, quantum and boost reserves and the IFCS switches; quantum state, destination, ETA and distance, the
+missile warning and the annunciator lamps.
+
+New widgets: `lamps` (a lamp per field: annunciator enums NOMINAL/OFF/MINOR_*/MAJOR_*, availability
+fields `{enabled, active}` and bools; `*_FLASHING` blinks) and `shield` (exactly four fields: front, back,
+left, right). `warning` now also fires for an annunciator with a major issue.
+
+Limits of the data: the telemetry only has one overall `hull` health ratio, the four shield faces and the
+annunciators. There is no damage per component or per ship section, so the HUD cannot draw a damaged ship
+part by part.
