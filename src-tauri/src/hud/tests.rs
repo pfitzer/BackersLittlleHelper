@@ -80,9 +80,19 @@ fn default_position_follows_the_first_monitor_and_survives_no_monitor() {
 
 #[test]
 fn shortcuts_built_by_the_frontend_parse() {
-    for shortcut in [EDIT_SHORTCUT, "Ctrl+Shift+H", "Ctrl+Alt+F9", "Alt+Shift+7", "F10"] {
-        assert!(shortcut.parse::<tauri_plugin_global_shortcut::Shortcut>().is_ok(), "{shortcut}");
-    }
-    assert!("H".parse::<tauri_plugin_global_shortcut::Shortcut>().is_ok());
-    assert!("Ctrl+".parse::<tauri_plugin_global_shortcut::Shortcut>().is_err());
+    let combo = parse_combo("Ctrl+Alt+F9").unwrap();
+    assert_eq!(combo, Combo { ctrl: true, alt: true, shift: false, vk: 0x78 });
+    assert_eq!(parse_combo(EDIT_SHORTCUT).unwrap(), Combo { ctrl: true, alt: false, shift: true, vk: 0x48 });
+    assert_eq!(parse_combo("alt+shift+7").unwrap().vk, 0x37);
+    assert_eq!(parse_combo("F10").unwrap().vk, 0x79);
+}
+
+#[test]
+fn invalid_shortcuts_are_refused() {
+    assert!(parse_combo("H").is_err(), "a letter alone would trigger while typing");
+    assert!(parse_combo("Ctrl+").is_err());
+    assert!(parse_combo("Ctrl+Shift").is_err());
+    assert!(parse_combo("Ctrl+H+K").is_err());
+    assert!(parse_combo("Ctrl+F25").is_err());
+    assert!(parse_combo("Ctrl+Enter").is_err());
 }

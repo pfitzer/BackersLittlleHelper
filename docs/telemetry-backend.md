@@ -77,7 +77,7 @@ shows a HUD.
 
 - **Click-through** while playing (`set_ignore_cursor_events`); **edit mode** makes the windows
   interactive (drag the top bar, resize at the edges). Toggle it in the Telemetry tab or with the
-  global shortcut (default `Ctrl+Shift+H`, changeable in the Telemetry tab because some games swallow keys; saved in `huds.json`).
+  global shortcut (default `Ctrl+Shift+H`, changeable in the Telemetry tab; saved in `huds.json`). The key state is polled with `GetAsyncKeyState` every 25 ms, because Star Citizen swallows hotkeys registered with the system (`RegisterHotKey`) while it has the focus. The key still reaches the game, so pick a combination the game does not use.
 - **Layout** (position and size in physical pixels, scale, opacity, open on start) is saved by the
   frontend in `huds.json` (`src/composables/useHuds.js`). Windows whose centre is on no monitor any
   more (unplugged monitor) reopen at the default place on the first monitor.

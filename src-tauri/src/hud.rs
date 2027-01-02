@@ -3,7 +3,9 @@
 //! Each HUD is a transparent, frameless, always-on-top window (label `hud-<id>`) that loads the
 //! normal frontend; the frontend recognises the label and renders the HUD instead of the app.
 //! The windows are click-through while the player is in the game and can be moved and resized in
-//! edit mode, which is toggled from the app or with a global shortcut.
+//! edit mode, which is toggled from the app or with a keyboard shortcut. The shortcut is polled
+//! (`GetAsyncKeyState`) instead of registered with the system, because games can swallow
+//! registered hotkeys while they have the focus.
 //!
 //! The frontend owns the persistence of the layout (`huds.json`); this module creates the
 //! windows from the layout it is given, puts windows that would be off-screen (for example after
@@ -22,15 +24,15 @@ use tauri::{
     AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl,
     WebviewWindowBuilder, WindowEvent,
 };
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
 
 pub const EDIT_MODE_EVENT: &str = "hud://edit-mode";
 pub const STYLE_EVENT: &str = "hud://style";
 pub const LAYOUT_EVENT: &str = "hud://layout";
 pub const CLOSED_EVENT: &str = "hud://closed";
 
-/// The shortcut that toggles the edit mode, also while the game has the focus.
-pub const EDIT_SHORTCUT: &str = "ctrl+shift+h";
+/// The default shortcut that toggles the edit mode, also while the game has the focus.
+pub const EDIT_SHORTCUT: &str = "Ctrl+Shift+H";
 
 /// The HUDs that exist. The windows are only created for these ids.
 pub const HUD_IDS: [&str; 5] = ["preview", "flight", "mining", "salvage", "onfoot"];
@@ -146,7 +148,7 @@ pub fn resolve_rect(saved: Option<Rect>, monitors: &[Rect]) -> Rect {
 pub struct Huds {
     styles: Mutex<HashMap<String, Style>>,
     edit_mode: AtomicBool,
-    shortcut: Mutex<String>,
+    shortcut: Mutex<Combo>,
 }
 
 fn monitor_rects(app: &AppHandle) -> Vec<Rect> {
@@ -282,48 +284,98 @@ pub fn handle_window_event(window: &tauri::Window, event: &WindowEvent) {
     }
 }
 
-/// Replaces the edit mode shortcut. The old one stays active if the new one is invalid or taken.
+/// A keyboard shortcut: modifiers plus one key (virtual-key code).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct Combo {
+    pub ctrl: bool,
+    pub alt: bool,
+    pub shift: bool,
+    pub vk: u16,
+}
+
+/// Parses `Ctrl+Alt+F9`, `Shift+K`, `F10` (case-insensitive). Letters and digits need a modifier.
+pub fn parse_combo(text: &str) -> Result<Combo, String> {
+    let mut combo = Combo::default();
+    let mut key = None;
+    for part in text.split('+').map(str::trim) {
+        match part.to_ascii_lowercase().as_str() {
+            "ctrl" | "control" => combo.ctrl = true,
+            "alt" => combo.alt = true,
+            "shift" => combo.shift = true,
+            other => {
+                if key.replace(key_code(other).ok_or_else(|| format!("unsupported key `{part}`"))?).is_some() {
+                    return Err("only one key is allowed".into());
+                }
+            }
+        }
+    }
+    combo.vk = key.ok_or("no key given")?;
+    let is_function_key = (0x70..=0x87).contains(&combo.vk);
+    if !is_function_key && !(combo.ctrl || combo.alt || combo.shift) {
+        return Err("letters and digits need Ctrl, Alt or Shift".into());
+    }
+    Ok(combo)
+}
+
+fn key_code(name: &str) -> Option<u16> {
+    let bytes = name.as_bytes();
+    match bytes {
+        [c @ b'a'..=b'z'] => Some(u16::from(c.to_ascii_uppercase())),
+        [c @ b'0'..=b'9'] => Some(u16::from(*c)),
+        [b'f', rest @ ..] => {
+            let number: u16 = std::str::from_utf8(rest).ok()?.parse().ok()?;
+            (1..=24).contains(&number).then(|| 0x70 + number - 1)
+        }
+        _ => None,
+    }
+}
+
+fn is_down(vk: u16) -> bool {
+    // The most significant bit is set while the key is held down
+    unsafe { GetAsyncKeyState(i32::from(vk)) < 0 }
+}
+
+fn combo_down(combo: &Combo) -> bool {
+    const CTRL: u16 = 0x11;
+    const ALT: u16 = 0x12;
+    const SHIFT: u16 = 0x10;
+    combo.vk != 0
+        && is_down(combo.vk)
+        && is_down(CTRL) == combo.ctrl
+        && is_down(ALT) == combo.alt
+        && is_down(SHIFT) == combo.shift
+}
+
+/// Replaces the edit mode shortcut; the old one stays if the new one is invalid.
 #[tauri::command]
-pub fn set_edit_shortcut(app: AppHandle, huds: State<'_, Huds>, shortcut: String) -> Result<(), String> {
-    let new: Shortcut = shortcut.parse().map_err(|error| format!("{error}"))?;
-    let mut current = huds.shortcut.lock().unwrap();
-    if *current == shortcut {
-        return Ok(());
-    }
-    let registry = app.global_shortcut();
-    let _ = registry.unregister(current.as_str());
-    if let Err(error) = registry.register(new) {
-        let _ = registry.register(current.as_str());
-        return Err(error.to_string());
-    }
-    *current = shortcut;
+pub fn set_edit_shortcut(huds: State<'_, Huds>, shortcut: String) -> Result<(), String> {
+    *huds.shortcut.lock().unwrap() = parse_combo(&shortcut)?;
     Ok(())
 }
 
-/// Registers the state, commands, shortcut plugin and window event handler.
+/// Registers the state, commands and window event handler.
 pub fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
-    builder
-        .manage(Huds::default())
-        .plugin(
-            tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|app, _shortcut, event| {
-                    if event.state() == ShortcutState::Pressed {
-                        let huds = app.state::<Huds>();
-                        let enabled = !huds.edit_mode.load(Ordering::Relaxed);
-                        set_edit_mode(app, &huds, enabled);
-                    }
-                })
-                .build(),
-        )
-        .on_window_event(handle_window_event)
+    builder.manage(Huds::default()).on_window_event(handle_window_event)
 }
 
-/// Registers the edit mode shortcut. A taken shortcut is reported but not fatal.
+/// Starts watching the edit mode shortcut.
 pub fn setup(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    *app.state::<Huds>().shortcut.lock().unwrap() = EDIT_SHORTCUT.to_string();
-    if let Err(error) = app.global_shortcut().register(EDIT_SHORTCUT) {
-        eprintln!("Could not register the HUD edit shortcut {EDIT_SHORTCUT}: {error}");
-    }
+    *app.state::<Huds>().shortcut.lock().unwrap() = parse_combo(EDIT_SHORTCUT)?;
+    let handle = app.handle().clone();
+    std::thread::Builder::new().name("hud-shortcut".into()).spawn(move || {
+        let mut was_down = false;
+        loop {
+            std::thread::sleep(std::time::Duration::from_millis(25));
+            let huds = handle.state::<Huds>();
+            let combo = *huds.shortcut.lock().unwrap();
+            let down = combo_down(&combo);
+            if down && !was_down {
+                let enabled = !huds.edit_mode.load(Ordering::Relaxed);
+                set_edit_mode(&handle, &huds, enabled);
+            }
+            was_down = down;
+        }
+    })?;
     Ok(())
 }
 
