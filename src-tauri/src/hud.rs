@@ -278,6 +278,9 @@ pub fn handle_window_event(window: &tauri::Window, event: &WindowEvent) {
             let _ = window.app_handle().emit(LAYOUT_EVENT, serde_json::json!({ "id": id, "rect": rect }));
         }
         WindowEvent::Destroyed => {
+            if let Some(telemetry) = window.app_handle().try_state::<crate::telemetry::Telemetry>() {
+                telemetry.unsubscribe(window.label());
+            }
             let _ = window.app_handle().emit(CLOSED_EVENT, serde_json::json!({ "id": id }));
         }
         _ => {}

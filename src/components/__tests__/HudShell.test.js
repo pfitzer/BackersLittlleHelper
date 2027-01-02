@@ -4,16 +4,33 @@ import i18n from '../../i18n'
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
 vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn() }))
+vi.mock('@tauri-apps/plugin-fs', () => ({
+  BaseDirectory: { AppData: 0 },
+  exists: vi.fn(),
+  readTextFile: vi.fn()
+}))
 
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import { exists } from '@tauri-apps/plugin-fs'
 import HudShell from '../HudShell.vue'
 
 let listeners
+let status
+
+const CATALOG = [
+  { id: 'speed', label: 'SPEED', unit: 'm/s', kind: 'scalar', low: [null, null, null], high: [null, null, null], states: [] },
+  { id: 'health', label: 'HEALTH', unit: '%', kind: 'ratio', low: [50, 20, null], high: [null, null, null], states: [] }
+]
 
 async function mountHud(hudId = 'preview', state = { scale: 1, opacity: 1, editMode: false }) {
-  invoke.mockResolvedValue(state)
-  const wrapper = mount(HudShell, { props: { hudId }, global: { plugins: [i18n] } })
+  invoke.mockImplementation(async (command) => {
+    if (command === 'hud_state') return state
+    if (command === 'telemetry_field_catalog') return CATALOG
+    if (command === 'telemetry_status') return { state: status }
+    return undefined
+  })
+  const wrapper = mount(HudShell, { props: { hudId, mock: false }, global: { plugins: [i18n] } })
   await flushPromises()
   return wrapper
 }
@@ -22,6 +39,8 @@ describe('HudShell', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     listeners = {}
+    status = 'connected'
+    exists.mockResolvedValue(false) // no saved layout: the default one
     listen.mockImplementation(async (name, handler) => { listeners[name] = handler; return () => {} })
   })
 
@@ -33,6 +52,14 @@ describe('HudShell', () => {
     expect(style).toContain('scale(2)')
     expect(style).toContain('opacity: 0.5')
     expect(style).toContain('width: 50%')
+  })
+
+  it('subscribes to the fields of its layout under its own name', async () => {
+    await mountHud()
+
+    const call = invoke.mock.calls.find(([command]) => command === 'telemetry_subscribe')
+    expect(call[1].owner).toBe('hud-preview')
+    expect(call[1].fields).toEqual(expect.arrayContaining(['speed', 'health', 'heading', 'locomotion']))
   })
 
   it('shows the drag area only in edit mode', async () => {
@@ -62,20 +89,52 @@ describe('HudShell', () => {
     expect(wrapper.vm.style).toEqual({ scale: 1.5, opacity: 0.7 })
   })
 
-  it('shows telemetry values and a dash for missing data', async () => {
+  it('shows the catalog text and the level from the frames', async () => {
     const wrapper = await mountHud()
 
-    listeners['telemetry://frame']({ payload: { fields: { locomotion: { ordinal: 1, name: 'ON_FOOT' }, speed: 12.34, alt: null } } })
+    listeners['telemetry://frame']({
+      payload: {
+        fields: { speed: 12.3, health: 18 },
+        display: { speed: { text: '12.3 m/s', level: null, ratio: null }, health: { text: '18 %', level: 'danger', ratio: 0.18 } }
+      }
+    })
     await flushPromises()
 
-    expect(wrapper.find('[data-field="locomotion"]').text()).toBe('ON_FOOT')
-    expect(wrapper.find('[data-field="speed"]').text()).toBe('12.3')
-    expect(wrapper.find('[data-field="alt"]').text()).toBe('—')
+    const speed = wrapper.findAll('[data-widget="value"]').find(widget => widget.text().includes('SPEED'))
+    const health = wrapper.findAll('[data-widget="bar"]').find(widget => widget.text().includes('HEALTH'))
+    expect(speed.find('[data-part="text"]').text()).toBe('12.3 m/s')
+    expect(health.classes()).toContain('hud-level-danger')
+    expect(health.find('[data-part="fill"]').attributes('style')).toContain('width: 18%')
   })
 
-  it('shows a placeholder for HUDs that are not built yet', async () => {
+  it('shows dashes while no data has arrived', async () => {
+    const wrapper = await mountHud()
+
+    expect(wrapper.find('[data-widget="value"] [data-part="text"]').text()).toBe('—')
+  })
+
+  it('tells that it waits for the game while not connected', async () => {
+    status = 'disconnected'
+    const wrapper = await mountHud()
+    expect(wrapper.find('[data-testid="offline"]').exists()).toBe(true)
+
+    listeners['telemetry://status']({ payload: { state: 'connected' } })
+    await flushPromises()
+    expect(wrapper.find('[data-testid="offline"]').exists()).toBe(false)
+  })
+
+  it('shows a placeholder for HUDs that are not built yet and does not subscribe', async () => {
     const wrapper = await mountHud('flight')
 
     expect(wrapper.find('[data-testid="not-available"]').exists()).toBe(true)
+    expect(invoke).not.toHaveBeenCalledWith('telemetry_subscribe', expect.anything())
+  })
+
+  it('unsubscribes when it goes away', async () => {
+    const wrapper = await mountHud()
+
+    wrapper.unmount()
+
+    expect(invoke).toHaveBeenCalledWith('telemetry_unsubscribe', { owner: 'hud-preview' })
   })
 })

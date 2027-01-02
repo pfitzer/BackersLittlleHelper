@@ -240,6 +240,7 @@ const messages = {
       opacity: 'Opacity',
       editHint: 'Drag to move, drag the edges to resize',
       notAvailable: 'Not available yet.',
+      noConnection: 'Waiting for the game …',
       names: {
         preview: 'Preview',
         flight: 'Flight',
@@ -589,6 +590,7 @@ const messages = {
       opacity: 'Deckkraft',
       editHint: 'Ziehen zum Verschieben, an den Rändern ziehen zum Skalieren',
       notAvailable: 'Noch nicht verfügbar.',
+      noConnection: 'Warte auf das Spiel …',
       names: {
         preview: 'Vorschau',
         flight: 'Flug',
@@ -938,6 +940,7 @@ const messages = {
       opacity: 'Opacité',
       editHint: 'Glisser pour déplacer, tirer sur les bords pour redimensionner',
       notAvailable: 'Pas encore disponible.',
+      noConnection: 'En attente du jeu …',
       names: {
         preview: 'Aperçu',
         flight: 'Vol',

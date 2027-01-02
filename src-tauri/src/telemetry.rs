@@ -11,7 +11,7 @@
 //! an explicit player decision and are out of scope (see the developer licence).
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     sync::{
         atomic::{AtomicBool, AtomicU32, Ordering},
         Arc, Mutex,
@@ -19,7 +19,7 @@ use std::{
     time::Duration,
 };
 
-use sc_field_catalog::{field, Value};
+use sc_field_catalog::{field, format, FieldDef, Kind, Limits, Surface, Value, FIELDS, NO_DATA};
 use sc_telemetry_client::{stream, ConnectionStatus, Dial, Passphrase, PASSPHRASE_HINT};
 use sc_telemetry_proto::v1::TelemetryStreamResponse;
 use serde::Serialize;
@@ -74,6 +74,114 @@ impl From<&ConnectionStatus> for StatusPayload {
 pub struct FramePayload {
     pub sequence: Option<u64>,
     pub fields: BTreeMap<String, Json>,
+    /// The same fields formatted by the SDK catalog, so the HUDs show what the Telemetry Viewer
+    /// shows: text with unit, warning level and fill ratio.
+    pub display: BTreeMap<String, Display>,
+}
+
+/// How one field is shown: catalog text, the limit level and (gauges) how full it is.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Display {
+    /// `—` when the frame has no data for the field.
+    pub text: String,
+    /// `warning`, `danger` or `critical` when a limit of the catalog is passed; otherwise `null`.
+    pub level: Option<&'static str>,
+    /// 0..=1 for gauges and ratios, otherwise `null`.
+    pub ratio: Option<f64>,
+}
+
+impl Display {
+    fn no_data() -> Self {
+        Self { text: NO_DATA.to_owned(), level: None, ratio: None }
+    }
+}
+
+/// The reading in the units shown (after the catalog transform), for limit checks.
+fn shown_number(def: &FieldDef, value: Value<'_>) -> Option<f64> {
+    let raw = match value {
+        Value::F32(v) => f64::from(v),
+        Value::I32(v) => f64::from(v),
+        Value::U32(v) => f64::from(v),
+        Value::I64(v) => v as f64,
+        Value::Gauge { current, .. } => f64::from(current),
+        _ => return None,
+    };
+    raw.is_finite().then(|| raw * def.transform.map_or(1.0, |transform| transform.multiply))
+}
+
+const LEVELS: [&str; 3] = ["warning", "danger", "critical"];
+
+/// Which of the limits a reading passes: `low` trips at or below, `high` at or above.
+fn side_level(limits: &Limits, number: f64, passed: impl Fn(f64, f64) -> bool) -> Option<usize> {
+    [limits.warning, limits.danger, limits.critical]
+        .iter()
+        .enumerate()
+        .filter_map(|(index, limit)| limit.filter(|limit| passed(number, *limit)).map(|_| index))
+        .max()
+}
+
+pub fn level(def: &FieldDef, number: f64) -> Option<&'static str> {
+    let low = side_level(&def.low, number, |n, limit| n <= limit);
+    let high = side_level(&def.high, number, |n, limit| n >= limit);
+    low.max(high).map(|index| LEVELS[index])
+}
+
+fn ratio(def: &FieldDef, value: Value<'_>) -> Option<f64> {
+    let ratio = match (def.kind, value) {
+        (_, Value::Gauge { current, max }) if max > 0.0 => f64::from(current) / f64::from(max),
+        (Kind::Ratio01, Value::F32(v)) => f64::from(v),
+        _ => return None,
+    };
+    ratio.is_finite().then(|| ratio.clamp(0.0, 1.0))
+}
+
+fn display_of(def: &FieldDef, value: Value<'_>) -> Display {
+    Display {
+        text: format(def, value, Surface::Title),
+        level: shown_number(def, value).and_then(|number| level(def, number)),
+        ratio: ratio(def, value),
+    }
+}
+
+/// What a HUD needs to know about a catalog field.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FieldInfo {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub long_label: Option<&'static str>,
+    pub unit: Option<&'static str>,
+    pub kind: &'static str,
+    pub low: [Option<f64>; 3],
+    pub high: [Option<f64>; 3],
+    pub states: Vec<&'static str>,
+}
+
+fn field_info(def: &FieldDef) -> FieldInfo {
+    let kind = match def.kind {
+        Kind::Scalar => "scalar",
+        Kind::Ratio01 => "ratio",
+        Kind::Gauge => "gauge",
+        Kind::Enum => "enum",
+        Kind::Bool => "bool",
+        Kind::Count => "count",
+    };
+    let limits = |l: &Limits| [l.warning, l.danger, l.critical];
+    FieldInfo {
+        id: def.id,
+        label: def.label,
+        long_label: def.long_label,
+        unit: def.unit,
+        kind,
+        low: limits(&def.low),
+        high: limits(&def.high),
+        states: def.states().map_or_else(Vec::new, |states| states.iter().map(|state| state.name).collect()),
+    }
+}
+
+/// All catalog fields with label, unit, kind and limits.
+pub fn field_catalog() -> Vec<FieldInfo> {
+    FIELDS.iter().map(field_info).collect()
 }
 
 /// Where status changes and frames go. The Tauri implementation emits events; tests collect them.
@@ -111,17 +219,18 @@ pub fn value_to_json(value: Value<'_>) -> Json {
 
 /// Reads the requested catalog fields out of a frame.
 pub fn snapshot(frame: &TelemetryStreamResponse, field_ids: &[String]) -> FramePayload {
-    let fields = field_ids
-        .iter()
-        .filter_map(|id| {
-            let def = field(id)?;
-            let value = def.read(frame).map_or(Json::Null, value_to_json);
-            Some((id.clone(), value))
-        })
-        .collect();
+    let mut fields = BTreeMap::new();
+    let mut display = BTreeMap::new();
+    for id in field_ids {
+        let Some(def) = field(id) else { continue };
+        let value = def.read(frame);
+        fields.insert(id.clone(), value.map_or(Json::Null, value_to_json));
+        display.insert(id.clone(), value.map_or_else(Display::no_data, |value| display_of(def, value)));
+    }
     FramePayload {
         sequence: frame.header.as_ref().map(|header| header.sequence),
         fields,
+        display,
     }
 }
 
@@ -141,11 +250,24 @@ pub fn validate_addr(addr: &str) -> Result<String, String> {
 }
 
 struct Shared {
-    fields: Mutex<Vec<String>>,
+    /// The fields each window asked for (owner -> ids). The frame snapshot has the union.
+    fields: Mutex<BTreeMap<String, Vec<String>>>,
     frame_hz: AtomicU32,
     /// The game refused the last passphrase: wait before the next first call.
     rejected: AtomicBool,
     status: Mutex<StatusPayload>,
+}
+
+impl Shared {
+    fn active_fields(&self) -> Vec<String> {
+        let owners = self.fields.lock().unwrap();
+        let mut all: BTreeSet<&str> = DEFAULT_FIELDS.iter().copied().collect();
+        all.extend(owners.values().flatten().map(String::as_str));
+        // The detector fields first, then the rest in a stable order
+        let mut ids: Vec<String> = DEFAULT_FIELDS.iter().map(|id| (*id).to_owned()).collect();
+        ids.extend(all.into_iter().filter(|id| !DEFAULT_FIELDS.contains(id)).map(str::to_owned));
+        ids
+    }
 }
 
 struct Connection {
@@ -172,7 +294,7 @@ impl Default for Telemetry {
     fn default() -> Self {
         Self {
             shared: Arc::new(Shared {
-                fields: Mutex::new(DEFAULT_FIELDS.iter().map(|id| (*id).to_owned()).collect()),
+                fields: Mutex::new(BTreeMap::new()),
                 frame_hz: AtomicU32::new(DEFAULT_FRAME_HZ),
                 rejected: AtomicBool::new(false),
                 status: Mutex::new(StatusPayload::disconnected()),
@@ -187,20 +309,31 @@ impl Telemetry {
         self.shared.status.lock().unwrap().clone()
     }
 
-    /// Sets the fields that each frame snapshot contains. Unknown ids are refused.
+    /// Sets the fields the app's own views need (the Telemetry tab). Unknown ids are refused.
     pub fn set_fields(&self, ids: Vec<String>) -> Result<(), String> {
+        self.subscribe("app", ids)
+    }
+
+    /// Registers the fields one window needs. Each frame contains the union over all owners plus
+    /// the profile detector fields, so several HUD windows do not override each other.
+    pub fn subscribe(&self, owner: &str, ids: Vec<String>) -> Result<(), String> {
         let unknown: Vec<&str> = ids.iter().filter(|id| field(id).is_none()).map(String::as_str).collect();
         if !unknown.is_empty() {
             return Err(format!("unknown telemetry fields: {}", unknown.join(", ")));
         }
-        let mut merged: Vec<String> = DEFAULT_FIELDS.iter().map(|id| (*id).to_owned()).collect();
-        for id in ids {
-            if !merged.contains(&id) {
-                merged.push(id);
-            }
-        }
-        *self.shared.fields.lock().unwrap() = merged;
+        self.shared.fields.lock().unwrap().insert(owner.to_owned(), ids);
         Ok(())
+    }
+
+    /// Forgets the fields of a window that is gone.
+    pub fn unsubscribe(&self, owner: &str) {
+        self.shared.fields.lock().unwrap().remove(owner);
+    }
+
+    /// The fields each frame snapshot contains.
+    #[cfg(test)]
+    pub fn active_fields(&self) -> Vec<String> {
+        self.shared.active_fields()
     }
 
     /// Frames per second sent to the frontend, clamped to 1..=30.
@@ -261,7 +394,7 @@ impl Telemetry {
                         Ok(false) => continue,
                         Err(_) => break,
                     }
-                    let ids = shared.fields.lock().unwrap().clone();
+                    let ids = shared.active_fields();
                     let payload = frames
                         .borrow_and_update()
                         .as_ref()
@@ -319,6 +452,21 @@ pub fn telemetry_set_fields(state: State<'_, Telemetry>, fields: Vec<String>) ->
 }
 
 #[tauri::command]
+pub fn telemetry_subscribe(state: State<'_, Telemetry>, owner: String, fields: Vec<String>) -> Result<(), String> {
+    state.subscribe(&owner, fields)
+}
+
+#[tauri::command]
+pub fn telemetry_unsubscribe(state: State<'_, Telemetry>, owner: String) {
+    state.unsubscribe(&owner);
+}
+
+#[tauri::command]
+pub fn telemetry_field_catalog() -> Vec<FieldInfo> {
+    field_catalog()
+}
+
+#[tauri::command]
 pub fn telemetry_set_frame_rate(state: State<'_, Telemetry>, hz: u32) {
     state.set_frame_rate(hz);
 }
@@ -330,6 +478,9 @@ pub fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wr
         telemetry_disconnect,
         telemetry_status,
         telemetry_set_fields,
+        telemetry_subscribe,
+        telemetry_unsubscribe,
+        telemetry_field_catalog,
         telemetry_set_frame_rate,
         crate::hud::open_hud,
         crate::hud::close_hud,

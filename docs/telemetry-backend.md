@@ -87,3 +87,31 @@ shows a HUD.
   `hud://closed`.
 - Only ids in `HUD_IDS` (`hud.rs`) can be opened. A new HUD needs an entry there and in
   `AVAILABLE_HUDS` (`useHuds.js`).
+
+## HUD framework (#243)
+
+A HUD is a list of widgets; the widgets are in `src/components/hud/` and work on what the backend
+sends, so the text, unit, warning level and fill ratio are those of the SDK field catalog
+(`sc-field-catalog`) and match the Telemetry Viewer.
+
+- **Frames** (`telemetry://frame`) carry `fields` (raw values, `null` = no data) and `display`
+  per field: `{ text, level, ratio }`. `text` is the catalog text with unit (`—` without data),
+  `level` is `warning`, `danger`, `critical` or `null` (catalog limits `low` and `high`), `ratio`
+  is 0..1 for gauges and ratios.
+- **`telemetry_field_catalog`** returns label, long label, unit, kind, limits and enum states of
+  every field.
+- **Subscriptions:** each window calls `telemetry_subscribe(owner, fields)`; a frame contains the
+  union over all windows (plus `locomotion` and `operator_mode`). `telemetry_unsubscribe(owner)`
+  and closing a HUD window remove the subscription. `telemetry_set_fields` is the subscription
+  of the app's own Telemetry tab.
+- **Widgets:** `value`, `bar`, `warning`, `compass`, `chips`, `log`. Missing data shows `—`, an
+  empty bar or no warning, never zero. No CIG artwork or logos; own styling in `hud/hud.css`.
+- **Layout** (`src/utils/hudLayouts.js`): optional `hud-layouts.json` in the app data folder,
+  per HUD id `{ "widgets": [{ "type": "bar", "field": "health" }, ...] }`. Unknown widget types
+  and fields are dropped; without a usable entry the default layout is used. Scale and opacity
+  are window settings and live in `huds.json`.
+- **Development without the game:** in the browser dev server `#/hud/preview` shows the preview
+  HUD with fake telemetry (`src/utils/telemetryMock.js`). In the Tauri app the backend mock
+  (`sc-telemetry-mock`) is used by the Rust tests.
+- **Adding a HUD** (#244 to #247): add its id to `HUD_IDS` (`hud.rs`) and `AVAILABLE_HUDS`
+  (`useHuds.js`), a default layout to `DEFAULT_LAYOUTS` and the name to `hud.names` in `i18n.js`.
