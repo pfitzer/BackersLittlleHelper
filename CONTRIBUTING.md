@@ -62,7 +62,8 @@ Every pull request that touches telemetry or HUDs must keep to the
 - [ ] Local only: no telemetry data leaves the PC, no tracking; no passwords or tokens stored
 - [ ] No game artwork or logos, and nothing from the SDK `assets/` folder
 - [ ] Own name and branding, shown as unofficial and not endorsed by RSI or CIG
-- [ ] Licence and notices updated when the pinned SDK tag changes (`licenses/`)
+- [ ] Licence and notices updated when the pinned SDK tag changes (`licenses/`), then run `npm run licenses:installer` (installer licence text)
+- [ ] `npm run licenses:third-party` run when Rust or npm dependencies changed (regenerates `THIRD_PARTY_LICENSES.txt`; needs `cargo fetch` and `npm ci`)
 
 ## Development Setup
 

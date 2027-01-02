@@ -33,6 +33,15 @@
       "icons/icon.icns",
       "icons/icon.ico",
       "icons/icon.png"
-    ]
+    ],
+    "resources": {
+      "../LICENSE": "licenses/LICENSE",
+      "../THIRD_PARTY_NOTICES.md": "licenses/THIRD_PARTY_NOTICES.md",
+      "../THIRD_PARTY_LICENSES.txt": "licenses/THIRD_PARTY_LICENSES.txt",
+      "../licenses/starcitizen-sdk/LICENSE": "licenses/starcitizen-sdk/LICENSE",
+      "../licenses/starcitizen-sdk/NOTICE": "licenses/starcitizen-sdk/NOTICE"
+    },
+    "license": "MIT",
+    "licenseFile": "../licenses/installer-license.txt"
   }
 }
