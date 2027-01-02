@@ -121,6 +121,20 @@ describe('normalizeLayout', () => {
     expect(layoutFields(layout).sort()).toEqual(['a', 'b', 'f', 'l', 'r'])
   })
 
+  it('supports the silhouette only with all seven fields', () => {
+    const known = new Set(['hull', 'f', 'b', 'l', 'r', 'name', 'type'])
+    const seven = ['hull', 'f', 'b', 'l', 'r', 'name', 'type']
+    const layout = normalizeLayout({
+      widgets: [
+        { type: 'silhouette', fields: seven },
+        { type: 'silhouette', fields: seven.slice(0, 5) },
+        { type: 'silhouette', fields: [...seven.slice(0, 6), 'nope'] }
+      ]
+    }, known)
+
+    expect(layout.widgets).toEqual([{ type: 'silhouette', fields: seven }])
+  })
+
   it('only uses catalog fields that exist in the flight and on-foot HUD defaults', () => {
     const known = new Set(MOCK_CATALOG.map(entry => entry.id))
     for (const id of ['flight', 'mining', 'salvage', 'onfoot', 'preview']) {

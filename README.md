@@ -79,6 +79,7 @@ Backers Little Helper can show HUDs above the game using the local telemetry ser
 - Each HUD can be moved, scaled and made more transparent; the frame and title and a dark background are optional. Edit mode: `Ctrl+Shift+H` (configurable).
 - Automatic profiles open the fitting HUD (on foot, flight, mining, salvage) from the game state.
 - **Limits of the data**: the telemetry has no rock, laser, cargo or tractor-beam data, so the mining and salvage HUDs show the ship state and the way home, not rock analysis. There is no damage per ship component, only the hull, the shield faces and the warning lamps.
+- The ship drawing in the flight, mining and salvage HUDs is a generic silhouette per ship class, drawn by us (no game models or artwork).
 - The screenshots show the HUDs with fake data (the interface language follows your system language).
 - Details for developers: [docs/telemetry-backend.md](docs/telemetry-backend.md)
 

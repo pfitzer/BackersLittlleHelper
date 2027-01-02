@@ -56,6 +56,14 @@
 .hud-lamp[data-state="major"] .hud-lamp-led { background: #ef4444; border-color: #ef4444; box-shadow: 0 0 7px #ef4444; }
 .hud-lamp[data-flash="true"] .hud-lamp-led { animation: hud-blink 0.8s steps(2, start) infinite; }
 
+.hud-silhouette { text-align: center; }
+.hud-silhouette svg { width: 96px; height: 96px; }
+.hud-silhouette-outline { fill: none; stroke: rgba(59, 130, 246, 0.8); stroke-width: 2.5; stroke-linejoin: round; }
+.hud-silhouette-fill { fill: #3b82f6; fill-opacity: 0.5; stroke: none; }
+.hud-level-warning .hud-silhouette-fill, .hud-level-danger .hud-silhouette-fill, .hud-level-critical .hud-silhouette-fill,
+.hud-silhouette.hud-level-warning .hud-silhouette-fill, .hud-silhouette.hud-level-danger .hud-silhouette-fill, .hud-silhouette.hud-level-critical .hud-silhouette-fill { fill: var(--hud-level); fill-opacity: 0.65; }
+.hud-silhouette.hud-level-critical svg { animation: hud-blink 0.8s steps(2, start) infinite; }
+
 .hud-shield { text-align: center; }
 .hud-shield svg { width: 84px; height: 84px; }
 .hud-shield-track { fill: none; stroke: rgba(59, 130, 246, 0.18); stroke-width: 7; stroke-linecap: butt; }

@@ -9,6 +9,7 @@ import HudWarning from '../HudWarning.vue'
 import HudContract from '../HudContract.vue'
 import HudLamps from '../HudLamps.vue'
 import HudShield from '../HudShield.vue'
+import HudSilhouette from '../HudSilhouette.vue'
 import HudRenderer from '../HudRenderer.vue'
 
 const plugins = { global: { plugins: [i18n] } }
@@ -191,6 +192,39 @@ describe('HudShield', () => {
     expect(filled(wrapper, 'back')).toBe('0 100')
     expect(wrapper.find('[data-face="front"]').classes()).toContain('hud-level-critical')
     expect(wrapper.find('[data-face="back"]').classes()).not.toContain('hud-level-critical')
+  })
+})
+
+describe('HudSilhouette', () => {
+  const fields = ['hull', 'f', 'b', 'l', 'r', 'name', 'type']
+  const base = { fields, infos: { hull: { label: 'HULL' } } }
+
+  it('fills the ship by the hull ratio and draws the shield faces around it', () => {
+    const wrapper = mount(HudSilhouette, {
+      props: { ...base, displays: { hull: { text: '60 %', ratio: 0.6, level: null }, f: { ratio: 1 }, b: { ratio: 0.5 }, l: { ratio: 0 }, r: { ratio: 0.25 } }, raws: { name: 'Gladius', type: { name: 'SPACESHIP' } } }
+    })
+
+    expect(wrapper.find('[data-part="clip"]').attributes('height')).toBe('60')
+    expect(wrapper.find('[data-part="text"]').text()).toBe('60 %')
+    expect(wrapper.attributes('data-category')).toBe('fighter')
+    expect(wrapper.find('[data-face="front"] [data-part="arc"]').attributes('stroke-dasharray')).toBe('100 100')
+    expect(wrapper.find('[data-face="right"] [data-part="arc"]').attributes('stroke-dasharray')).toBe('25 100')
+  })
+
+  it('draws the class of the vehicle type and the neutral shape for an unknown ship, empty without data', () => {
+    const ground = mount(HudSilhouette, { props: { ...base, raws: { name: 'Anything', type: { name: 'GROUND' } } } })
+    const unknown = mount(HudSilhouette, { props: { ...base, raws: { name: 'Unknown ship', type: { name: 'SPACESHIP' } } } })
+
+    expect(ground.attributes('data-category')).toBe('ground')
+    expect(unknown.attributes('data-category')).toBe('neutral')
+    expect(unknown.find('[data-part="clip"]').attributes('height')).toBe('0')
+    expect(unknown.find('[data-part="text"]').text()).toBe('—')
+  })
+
+  it('takes the warning level of the hull', () => {
+    const wrapper = mount(HudSilhouette, { props: { ...base, displays: { hull: { text: '9 %', ratio: 0.09, level: 'critical' } } } })
+
+    expect(wrapper.classes()).toContain('hud-level-critical')
   })
 })
 
