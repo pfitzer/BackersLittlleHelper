@@ -2,7 +2,7 @@
   <div class="h-screen flex flex-col overflow-hidden relative">
 
     <!-- Navigation -->
-    <div class="navbar backdrop-blur-md border-b border-blue-500/20 flex-shrink-0 rsi-border relative z-10" style="background: rgba(0, 11, 17, 0.85);">
+    <div class="navbar backdrop-blur-md border-b border-blue-500/20 shrink-0 rsi-border relative z-10" style="background: rgba(0, 11, 17, 0.85);">
       <div class="flex-1">
         <h1 class="text-2xl font-bold tracking-wider uppercase rsi-glow" style="color: #3b82f6; letter-spacing: 0.1em;">
           {{ $t('app.title') }}

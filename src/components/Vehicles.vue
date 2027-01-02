@@ -37,7 +37,7 @@
                   v-if="result.thumbnail"
                   :src="result.thumbnail"
                   :alt="result.name"
-                  class="w-12 h-12 object-contain rounded bg-base-200"
+                  class="w-12 h-12 object-contain rounded-sm bg-base-200"
               />
               <div class="flex-1">
                 <div class="font-semibold">{{ result.name }}</div>

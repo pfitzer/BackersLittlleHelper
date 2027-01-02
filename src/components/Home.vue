@@ -106,7 +106,7 @@
               <p class="text-sm opacity-70 mb-2">{{ formatDate(serverStatus.pubDate) }}</p>
               <div class="prose prose-sm max-w-none overflow-x-hidden" v-html="serverStatus.description"></div>
             </div>
-            <div class="badge badge-lg flex-shrink-0 ml-4" :class="getStatusBadgeClass(serverStatus.title)">
+            <div class="badge badge-lg shrink-0 ml-4" :class="getStatusBadgeClass(serverStatus.title)">
               {{ getStatusText(serverStatus.title) }}
             </div>
           </div>

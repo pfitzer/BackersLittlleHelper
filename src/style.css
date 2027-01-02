@@ -1,6 +1,33 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@source "../index.html";
+@plugin "daisyui" {
+    themes: dark;
+}
+@plugin "daisyui/theme" {
+    name: "rsi";
+    default: true;
+    color-scheme: dark;
+    --color-primary: #3b82f6;
+    --color-secondary: #60a5fa;
+    --color-accent: #2563eb;
+    --color-neutral: #0a0e1a;
+    --color-base-100: #000b11;
+    --color-base-200: #020712;
+    --color-base-300: #030a14;
+    --color-info: #3b82f6;
+    --color-success: #10b981;
+    --color-warning: #f59e0b;
+    --color-error: #ef4444;
+}
+
+/* Replacements for classes removed in DaisyUI 5 */
+.form-control {
+    display: flex;
+    flex-direction: column;
+}
+.label-text {
+    font-size: 0.875rem;
+}
 
 html {
     font-size: clamp(68%, 0.5vw + 0.5vh, 100%);
