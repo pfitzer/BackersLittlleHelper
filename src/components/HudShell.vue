@@ -5,7 +5,7 @@
     </div>
 
     <div class="hud-content" :style="contentStyle">
-      <div class="hud-panel" :data-hud="hudId">
+      <div class="hud-panel" :data-hud="hudId" :style="panelStyle">
         <div v-if="showFrame" class="hud-title">{{ $t(`hud.names.${hudId}`) }}</div>
         <HudRenderer v-if="layout.widgets.length" :layout="layout" :catalog="data.catalog.value" :fields="data.fields.value" :display="data.display.value" :contract="data.contract.value" />
         <div v-else class="hud-row" data-testid="not-available">{{ $t('hud.notAvailable') }}</div>
@@ -30,12 +30,17 @@ const props = defineProps({
 })
 
 const editMode = ref(false)
-const style = ref({ scale: 1, opacity: 1, frame: false })
+const style = ref({ scale: 1, opacity: 1, frame: false, backdrop: 0 })
 // The frame is always shown while editing, so the player sees the area of the window
 const showFrame = computed(() => style.value.frame || editMode.value)
 const layout = ref({ widgets: [] })
 const data = useHudData(`hud-${props.hudId}`, props.mock === undefined ? {} : { mock: props.mock })
 const unlisten = []
+
+// A dark box without border behind the widgets (only when the frame is off)
+const panelStyle = computed(() => (showFrame.value || !style.value.backdrop
+  ? {}
+  : { background: `rgba(0, 11, 17, ${style.value.backdrop})`, padding: '6px 10px' }))
 
 // Scaling shrinks/grows the content inside the window, so the window size stays what the player set
 const contentStyle = computed(() => ({
@@ -49,12 +54,12 @@ const contentStyle = computed(() => ({
 onMounted(async () => {
   try {
     const state = await invoke('hud_state', { id: props.hudId })
-    style.value = { scale: state.scale, opacity: state.opacity, frame: !!state.frame }
+    style.value = { scale: state.scale, opacity: state.opacity, frame: !!state.frame, backdrop: state.backdrop ?? 0 }
     editMode.value = state.editMode
     unlisten.push(
       await listen('hud://edit-mode', event => { editMode.value = !!event.payload.enabled }),
       await listen('hud://style', event => {
-        if (event.payload.id === props.hudId) style.value = { scale: event.payload.scale, opacity: event.payload.opacity, frame: !!event.payload.frame }
+        if (event.payload.id === props.hudId) style.value = { scale: event.payload.scale, opacity: event.payload.opacity, frame: !!event.payload.frame, backdrop: event.payload.backdrop ?? 0 }
       })
     )
   } catch (error) {

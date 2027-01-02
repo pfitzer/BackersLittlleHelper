@@ -146,6 +146,10 @@
                 <input type="checkbox" class="checkbox checkbox-sm" :checked="huds.styleOf(id).frame" data-control="frame" @change="huds.setStyle(id, { frame: $event.target.checked })" />
                 {{ $t('hud.frame') }}
               </label>
+              <label v-if="!huds.styleOf(id).frame" class="flex items-center gap-2">{{ $t('hud.backdrop') }}
+                <input type="range" min="0" max="0.9" step="0.05" class="range range-xs w-32" :value="huds.styleOf(id).backdrop" data-control="backdrop" @input="huds.setStyle(id, { backdrop: Number($event.target.value) })" />
+                <span class="font-mono w-10">{{ Math.round(huds.styleOf(id).backdrop * 100) }}%</span>
+              </label>
             </div>
           </div>
 

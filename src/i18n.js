@@ -239,6 +239,7 @@ const messages = {
       scale: 'Size',
       opacity: 'Opacity',
       frame: 'Frame and title',
+      backdrop: 'Dark background',
       editHint: 'Drag to move, drag the edges to resize',
       notAvailable: 'Not available yet.',
       auto: {
@@ -611,6 +612,7 @@ const messages = {
       scale: 'Größe',
       opacity: 'Deckkraft',
       frame: 'Rahmen und Titel',
+      backdrop: 'Dunkler Hintergrund',
       editHint: 'Ziehen zum Verschieben, an den Rändern ziehen zum Skalieren',
       notAvailable: 'Noch nicht verfügbar.',
       auto: {
@@ -983,6 +985,7 @@ const messages = {
       scale: 'Taille',
       opacity: 'Opacité',
       frame: 'Cadre et titre',
+      backdrop: 'Fond sombre',
       editHint: 'Glisser pour déplacer, tirer sur les bords pour redimensionner',
       notAvailable: 'Pas encore disponible.',
       auto: {

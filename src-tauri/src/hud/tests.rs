@@ -28,10 +28,14 @@ fn labels_round_trip_and_reject_other_windows() {
 
 #[test]
 fn style_is_clamped_and_non_finite_values_fall_back() {
-    assert_eq!(clamp_style(10.0, 0.0), Style { scale: 3.0, opacity: 0.2, frame: false });
-    assert_eq!(clamp_style(0.0, 5.0), Style { scale: 0.5, opacity: 1.0, frame: false });
-    assert_eq!(clamp_style(f64::NAN, f64::INFINITY), Style { scale: 1.0, opacity: 1.0, frame: false });
-    assert_eq!(clamp_style(1.5, 0.7), Style { scale: 1.5, opacity: 0.7, frame: false });
+    assert_eq!(clamp_style(10.0, 0.0), Style { scale: 3.0, opacity: 0.2, frame: false, backdrop: 0.0 });
+    assert_eq!(clamp_style(0.0, 5.0), Style { scale: 0.5, opacity: 1.0, frame: false, backdrop: 0.0 });
+    assert_eq!(clamp_style(f64::NAN, f64::INFINITY), Style { scale: 1.0, opacity: 1.0, frame: false, backdrop: 0.0 });
+    assert_eq!(clamp_style(1.5, 0.7), Style { scale: 1.5, opacity: 0.7, frame: false, backdrop: 0.0 });
+    assert_eq!(clamp_backdrop(5.0), 0.9);
+    assert_eq!(clamp_backdrop(-1.0), 0.0);
+    assert_eq!(clamp_backdrop(f64::NAN), 0.0);
+    assert_eq!(clamp_backdrop(0.5), 0.5);
 }
 
 #[test]
