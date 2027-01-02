@@ -61,8 +61,9 @@ rejection, reconnect). The Telemetry Viewer from the SDK releases can be used to
 |---|---|
 | `protoc` + git dependency on `sc-*` tags build on Windows | Yes, locally (Rust 1.100, protoc 36.2). CI: verified by the `rust` job of `test.yml` |
 | SDK tag for the current live game version | `sc-5.0.5` (game 5.0.0) |
-| `127.0.0.1:2942` reachable from the app while the game runs, firewall prompt | To test with the game |
-| Transparent, always-on-top, click-through overlay above the game (windowed/borderless), focus | To test with the game. Exclusive fullscreen cannot work |
+| `127.0.0.1:2942` reachable from the app while the game runs, firewall prompt | Yes: connected to the running game (live frames in the Telemetry tab). Firewall behaviour was not recorded |
+| Transparent, always-on-top, click-through overlay above the game (windowed/borderless), focus | Windowed mode tested by the maintainer: overlay window shows, click-through works, edit mode works in the game. Borderless not tested. Exclusive fullscreen cannot work |
+| Global shortcut while the game has the focus | `RegisterHotKey` does **not** work (the game swallows it, any key combination). Polling with `GetAsyncKeyState` works, so that is what the app uses |
 | Multi-monitor, mixed DPI, hot-plug | To test |
 | Easy Anti-Cheat (separate window only, no injection) | To test with the game |
 | Performance of several WebView2 overlays | To test |
