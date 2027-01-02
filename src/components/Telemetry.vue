@@ -118,7 +118,10 @@
             <button class="btn btn-sm" :class="huds.editMode.value ? 'btn-primary' : 'btn-secondary'" data-action="edit-mode" @click="huds.setEditMode(!huds.editMode.value)">
               {{ huds.editMode.value ? $t('hud.editModeOff') : $t('hud.editModeOn') }}
             </button>
-            <span class="text-xs opacity-60">{{ $t('hud.shortcutHint', { shortcut: editShortcut }) }}</span>
+            <label class="flex items-center gap-2 text-sm">{{ $t('hud.shortcut') }}
+              <input readonly class="input input-sm input-bordered w-44 font-mono text-center" :value="huds.editShortcut.value" data-control="shortcut" :placeholder="$t('hud.shortcutPress')" @keydown.prevent="captureShortcut" />
+            </label>
+            <span class="text-xs opacity-60">{{ $t('hud.shortcutHint') }}</span>
           </div>
 
           <div v-for="id in availableHuds" :key="id" class="py-3 border-t border-primary/10" :data-hud="id">
@@ -169,7 +172,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTelemetry, isTelemetrySupported, PREVIEW_FIELDS } from '../composables/useTelemetry'
-import { useHuds, AVAILABLE_HUDS, EDIT_SHORTCUT } from '../composables/useHuds'
+import { useHuds, AVAILABLE_HUDS } from '../composables/useHuds'
 
 defineEmits(['navigate-to'])
 
@@ -181,7 +184,26 @@ const {
 
 const huds = useHuds()
 const availableHuds = AVAILABLE_HUDS
-const editShortcut = EDIT_SHORTCUT
+
+function shortcutFromEvent(event) {
+  const code = event.code
+  let key = null
+  if (/^Key[A-Z]$/.test(code)) key = code.slice(3)
+  else if (/^Digit\d$/.test(code)) key = code.slice(5)
+  else if (/^F([1-9]|1\d|2[0-4])$/.test(code)) key = code
+  if (!key) return null
+  const parts = []
+  if (event.ctrlKey) parts.push('Ctrl')
+  if (event.altKey) parts.push('Alt')
+  if (event.shiftKey) parts.push('Shift')
+  if (!parts.length && !/^F/.test(key)) return null // letters and digits need a modifier
+  return [...parts, key].join('+')
+}
+
+function captureShortcut(event) {
+  const shortcut = shortcutFromEvent(event)
+  if (shortcut) huds.setEditShortcut(shortcut)
+}
 const supported = isTelemetrySupported()
 const previewFields = PREVIEW_FIELDS
 const issuesUrl = 'https://github.com/pfitzer/BackersLittlleHelper/issues'

@@ -147,4 +147,15 @@ describe('Telemetry view', () => {
     await wrapper.find('[data-action="edit-mode"]').trigger('click')
     expect(invoke).toHaveBeenCalledWith('set_hud_edit_mode', { enabled: true })
   })
+
+  it('captures a new edit mode shortcut from the key press', async () => {
+    const wrapper = await mountView({ prefs: { privacyAccepted: true } })
+
+    await wrapper.find('[data-control="shortcut"]').trigger('keydown', { code: 'F9', ctrlKey: true, altKey: true })
+    await wrapper.find('[data-control="shortcut"]').trigger('keydown', { code: 'KeyK' }) // no modifier: ignored
+    await flushPromises()
+
+    expect(invoke).toHaveBeenCalledWith('set_edit_shortcut', { shortcut: 'Ctrl+Alt+F9' })
+    expect(invoke).not.toHaveBeenCalledWith('set_edit_shortcut', { shortcut: 'K' })
+  })
 })

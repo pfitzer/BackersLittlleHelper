@@ -176,4 +176,36 @@ describe('useHuds', () => {
     expect(huds.error.value).toBe('unknown HUD `x`')
     expect(huds.openState.value.preview).not.toBe(true)
   })
+
+  it('changes and saves the edit shortcut, and restores it on start', async () => {
+    const huds = useHuds()
+    await huds.init()
+
+    expect(await huds.setEditShortcut('Ctrl+Alt+F9')).toBe(true)
+    expect(invoke).toHaveBeenCalledWith('set_edit_shortcut', { shortcut: 'Ctrl+Alt+F9' })
+    await huds.flush()
+    expect(savedLayouts()._settings).toEqual({ editShortcut: 'Ctrl+Alt+F9' })
+
+    files['huds.json'] = JSON.stringify({ _settings: { editShortcut: 'Alt+Shift+K' } })
+    resetHudState()
+    invoke.mockClear()
+    const again = useHuds()
+    await again.init()
+    expect(invoke).toHaveBeenCalledWith('set_edit_shortcut', { shortcut: 'Alt+Shift+K' })
+    expect(again.editShortcut.value).toBe('Alt+Shift+K')
+    expect(again.layouts.value._settings).toBeUndefined()
+  })
+
+  it('keeps the old shortcut and shows the error when the new one is refused', async () => {
+    invoke.mockImplementation(async command => {
+      if (command === 'set_edit_shortcut') throw 'already registered'
+      return []
+    })
+    const huds = useHuds()
+    await huds.init()
+
+    expect(await huds.setEditShortcut('Ctrl+Alt+F9')).toBe(false)
+    expect(huds.editShortcut.value).toBe('Ctrl+Shift+H')
+    expect(huds.error.value).toBe('already registered')
+  })
 })

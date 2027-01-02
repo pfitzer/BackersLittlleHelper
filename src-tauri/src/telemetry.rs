@@ -337,6 +337,7 @@ pub fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wr
         crate::hud::set_hud_edit_mode,
         crate::hud::set_hud_style,
         crate::hud::hud_state,
+        crate::hud::set_edit_shortcut,
     ])
 }
 

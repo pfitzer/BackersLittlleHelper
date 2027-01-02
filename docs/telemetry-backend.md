@@ -77,7 +77,7 @@ shows a HUD.
 
 - **Click-through** while playing (`set_ignore_cursor_events`); **edit mode** makes the windows
   interactive (drag the top bar, resize at the edges). Toggle it in the Telemetry tab or with the
-  global shortcut `Ctrl+Shift+H` (also while the game has the focus).
+  global shortcut (default `Ctrl+Shift+H`, changeable in the Telemetry tab because some games swallow keys; saved in `huds.json`).
 - **Layout** (position and size in physical pixels, scale, opacity, open on start) is saved by the
   frontend in `huds.json` (`src/composables/useHuds.js`). Windows whose centre is on no monitor any
   more (unplugged monitor) reopen at the default place on the first monitor.

@@ -22,7 +22,7 @@ use tauri::{
     AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl,
     WebviewWindowBuilder, WindowEvent,
 };
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 pub const EDIT_MODE_EVENT: &str = "hud://edit-mode";
 pub const STYLE_EVENT: &str = "hud://style";
@@ -146,6 +146,7 @@ pub fn resolve_rect(saved: Option<Rect>, monitors: &[Rect]) -> Rect {
 pub struct Huds {
     styles: Mutex<HashMap<String, Style>>,
     edit_mode: AtomicBool,
+    shortcut: Mutex<String>,
 }
 
 fn monitor_rects(app: &AppHandle) -> Vec<Rect> {
@@ -281,6 +282,24 @@ pub fn handle_window_event(window: &tauri::Window, event: &WindowEvent) {
     }
 }
 
+/// Replaces the edit mode shortcut. The old one stays active if the new one is invalid or taken.
+#[tauri::command]
+pub fn set_edit_shortcut(app: AppHandle, huds: State<'_, Huds>, shortcut: String) -> Result<(), String> {
+    let new: Shortcut = shortcut.parse().map_err(|error| format!("{error}"))?;
+    let mut current = huds.shortcut.lock().unwrap();
+    if *current == shortcut {
+        return Ok(());
+    }
+    let registry = app.global_shortcut();
+    let _ = registry.unregister(current.as_str());
+    if let Err(error) = registry.register(new) {
+        let _ = registry.register(current.as_str());
+        return Err(error.to_string());
+    }
+    *current = shortcut;
+    Ok(())
+}
+
 /// Registers the state, commands, shortcut plugin and window event handler.
 pub fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
     builder
@@ -301,6 +320,7 @@ pub fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wr
 
 /// Registers the edit mode shortcut. A taken shortcut is reported but not fatal.
 pub fn setup(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    *app.state::<Huds>().shortcut.lock().unwrap() = EDIT_SHORTCUT.to_string();
     if let Err(error) = app.global_shortcut().register(EDIT_SHORTCUT) {
         eprintln!("Could not register the HUD edit shortcut {EDIT_SHORTCUT}: {error}");
     }

@@ -18,6 +18,7 @@ const layouts = ref({})
 const openState = ref({})
 const editMode = ref(false)
 const error = ref('')
+const editShortcut = ref(EDIT_SHORTCUT)
 
 let initPromise = null
 let saveTimer = null
@@ -35,7 +36,11 @@ async function loadLayouts() {
   try {
     if (await exists(LAYOUT_FILE, { baseDir: BaseDirectory.AppData })) {
       const loaded = JSON.parse(await readTextFile(LAYOUT_FILE, { baseDir: BaseDirectory.AppData }))
-      if (loaded && typeof loaded === 'object') layouts.value = loaded
+      if (loaded && typeof loaded === 'object') {
+        const { _settings, ...rest } = loaded
+        layouts.value = rest
+        if (_settings?.editShortcut) editShortcut.value = _settings.editShortcut
+      }
     }
   } catch (err) {
     console.error('Error loading HUD layouts:', err)
@@ -45,7 +50,7 @@ async function loadLayouts() {
 async function saveLayouts() {
   try {
     await mkdir('', { baseDir: BaseDirectory.AppData, recursive: true }).catch(() => {})
-    await writeTextFile(LAYOUT_FILE, JSON.stringify(layouts.value, null, 2), { baseDir: BaseDirectory.AppData })
+    await writeTextFile(LAYOUT_FILE, JSON.stringify({ ...layouts.value, _settings: { editShortcut: editShortcut.value } }, null, 2), { baseDir: BaseDirectory.AppData })
   } catch (err) {
     console.error('Error saving HUD layouts:', err)
   }
@@ -75,6 +80,9 @@ async function initOnce() {
     })
     await listen('hud://edit-mode', event => { editMode.value = !!event.payload.enabled })
     await listen('hud://closed', event => { openState.value = { ...openState.value, [event.payload.id]: false } })
+    if (editShortcut.value !== EDIT_SHORTCUT) {
+      await invoke('set_edit_shortcut', { shortcut: editShortcut.value }).catch(err => { error.value = String(err) })
+    }
     await refreshOpenState()
   } catch (err) {
     console.error('Error initialising HUDs:', err)
@@ -133,6 +141,20 @@ export function useHuds() {
     }
   }
 
+  /** Changes the global shortcut for the edit mode. Returns true when it was accepted. */
+  async function setEditShortcut(shortcut) {
+    error.value = ''
+    try {
+      await invoke('set_edit_shortcut', { shortcut })
+      editShortcut.value = shortcut
+      scheduleSave()
+      return true
+    } catch (err) {
+      error.value = String(err)
+      return false
+    }
+  }
+
   /** Forget the saved position and size; an open HUD goes back to the default place. */
   async function resetLayout(id) {
     const { rect, ...rest } = layoutOf(id)
@@ -156,7 +178,7 @@ export function useHuds() {
     await saveLayouts()
   }
 
-  return { layouts, openState, editMode, error, init, open, close, setStyle, setEditMode, resetLayout, restore, flush, styleOf }
+  return { layouts, openState, editMode, editShortcut, error, init, setEditShortcut, open, close, setStyle, setEditMode, resetLayout, restore, flush, styleOf }
 }
 
 /** Test helper: forget the shared state between tests. */
@@ -166,5 +188,6 @@ export function resetHudState() {
   layouts.value = {}
   openState.value = {}
   editMode.value = false
+  editShortcut.value = EDIT_SHORTCUT
   error.value = ''
 }

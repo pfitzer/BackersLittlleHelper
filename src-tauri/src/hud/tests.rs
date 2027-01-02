@@ -77,3 +77,12 @@ fn default_position_follows_the_first_monitor_and_survives_no_monitor() {
     assert_eq!(default_rect(&[monitor(-1920, 0, 1920, 1080)]).x, -1920 + DEFAULT_OFFSET);
     assert_eq!(default_rect(&[]).x, DEFAULT_OFFSET);
 }
+
+#[test]
+fn shortcuts_built_by_the_frontend_parse() {
+    for shortcut in [EDIT_SHORTCUT, "Ctrl+Shift+H", "Ctrl+Alt+F9", "Alt+Shift+7", "F10"] {
+        assert!(shortcut.parse::<tauri_plugin_global_shortcut::Shortcut>().is_ok(), "{shortcut}");
+    }
+    assert!("H".parse::<tauri_plugin_global_shortcut::Shortcut>().is_ok());
+    assert!("Ctrl+".parse::<tauri_plugin_global_shortcut::Shortcut>().is_err());
+}
