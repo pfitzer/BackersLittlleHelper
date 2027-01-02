@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { useCommLinks } from '../useCommLinks'
+import { useCommLinks, parseCommLinksText } from '../useCommLinks'
 
 // Mock vue-i18n
 vi.mock('vue-i18n', () => ({
@@ -207,5 +207,26 @@ describe('useCommLinks', () => {
 
     await fetchPromise
     expect(loading.value).toBe(false)
+  })
+})
+describe('parseCommLinksText', () => {
+  it('parses valid JSON untouched, including fields after content_html', () => {
+    const feed = JSON.stringify({
+      items: [{ id: '1', content_html: '<p>Hi\n\\></p>', date_published: '2026-12-24T19:15:02+00:00' }]
+    }, null, 4)
+
+    const result = parseCommLinksText(feed)
+
+    expect(result.items[0].content_html).toBe('<p>Hi\n\\></p>')
+    expect(result.items[0].date_published).toBe('2026-12-24T19:15:02+00:00')
+  })
+
+  it('keeps an escaped backslash followed by a regular character in the cleanup path', () => {
+    // Leading garbage forces the cleanup path; `\\>` must not turn into an invalid `\>`
+    const broken = '\u2013{"items": [{"content_html": "a \\\\> b \\& c", "id": "1"}]}'
+
+    const result = parseCommLinksText(broken)
+
+    expect(result.items[0].content_html).toBe('a \\> b & c')
   })
 })
