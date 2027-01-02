@@ -185,3 +185,21 @@ left, right). `warning` now also fires for an annunciator with a major issue.
 Limits of the data: the telemetry only has one overall `hull` health ratio, the four shield faces and the
 annunciators. There is no damage per component or per ship section, so the HUD cannot draw a damaged ship
 part by part.
+
+### Mining and salvage HUDs (#245, #246)
+
+Layouts `mining` and `salvage` (wide, open as 1300 x 170; shown by the automatic profiles for
+`operator_mode` MINING and SALVAGE). **They only show what the telemetry schema has**: there are no rock
+mass, composition, instability, laser, cargo or tractor-beam fields, and reading game memory or files is
+not allowed by the SDK licence. Both HUDs therefore show the ship and the way home:
+
+- Mining: ship and mode, location and system, speed, altitude; shields and hull; quantum and H2 fuel with
+  quantum ETA and distance, balance; power lamps (plants, engines, weapons, coolers, shields, sensors,
+  life support), annunciator lamps and a HIT warning; the tracked contract.
+- Salvage: hull first, then shields; H2, boost and quantum fuel with the IFCS switches; the same lamps, a
+  PROXIMITY warning (annunciator `ann_prox`) and the tracked contract.
+
+Harvesting has no telemetry signal of its own (the operator modes are only FLIGHT, COMBAT, TURRET,
+MISSILE, SCANNING, MINING, QUANTUM_NAVIGATION, REFUEL, SALVAGE, INACTIVE). REFUEL uses the flight
+HUD. On-foot gathering uses the on-foot HUD. A separate harvesting HUD would be manual only and is not
+planned. If CIG adds mining or salvage fields to a later SDK version the layouts can be extended.

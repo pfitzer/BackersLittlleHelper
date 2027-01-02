@@ -45,6 +45,7 @@ pub fn default_size(id: &str) -> (u32, u32) {
     match id {
         "onfoot" => (1040, 240),
         "flight" => (1360, 170),
+        "mining" | "salvage" => (1300, 170),
         _ => DEFAULT_SIZE,
     }
 }
