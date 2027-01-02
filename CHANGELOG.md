@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.4] - 2027-01-02
+
+### Fixed
+- **Comm-Link Feed**: Fixed `Bad escaped character in JSON` error when loading news
+  - The feed is valid JSON again and is now parsed untouched; the cleanup only runs as a fallback
+  - Escaped backslashes are no longer split by the invalid-escape cleanup
+  - Missing titles are derived from the URL slug, missing summaries from the content
+- **Vehicle Search**: Search returned no results for many ships (e.g. Aurora, Cutlass)
+  - Search now uses the vehicles list endpoint with a name filter, results are de-duplicated
+  - Search results are cached for one day instead of 30 (empty results were cached as well)
+- **Game Paths**: `StarCitizen\LIVE` is no longer appended twice to the user/log directories and the launcher path when the installation directory already contains it
+- **Delete Confirmation**: The confirmation dialog now appears before directories are deleted (`window.confirm` does not block in the Tauri webview)
+- **UI Theme**: Readable text colors, button borders and badge sizes restored after the Tailwind 4 migration
+
+### Changed
+- **Tailwind CSS 4 / DaisyUI 5**: Migrated to `@tailwindcss/vite`; the `rsi` theme is now defined in `style.css`
+- **Build**: Vite 8 (minification via `oxc`), Vitest 5
+- **Dependencies**: Updated all npm and Cargo dependencies and GitHub Actions
+
 ## [0.4.3] - 2025-10-17
 
 ### Fixed
