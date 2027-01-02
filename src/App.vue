@@ -40,6 +40,13 @@
           {{ $t('app.userCfg') }}
         </button>
         <button
+            v-if="telemetryAvailable"
+            @click="currentView = 'telemetry'"
+            :class="['btn btn-sm font-mono uppercase tracking-wide transition-all', currentView === 'telemetry' ? 'rsi-nav-active' : 'rsi-nav-btn']"
+        >
+          {{ $t('app.telemetry') }}
+        </button>
+        <button
             @click="currentView = 'settings'"
             :class="['btn btn-sm font-mono uppercase tracking-wide transition-all', currentView === 'settings' ? 'rsi-nav-active' : 'rsi-nav-btn']"
         >
@@ -57,21 +64,30 @@
         <Settings v-if="currentView === 'settings'" />
         <Tools v-if="currentView === 'tools'" />
         <UserCfg v-if="currentView === 'usercfg'" />
+        <Telemetry v-if="currentView === 'telemetry'" @navigate-to="navigateTo" />
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import Home from './components/Home.vue'
 import Settings from './components/Settings.vue'
 import Tools from './components/Tools.vue'
 import Vehicles from './components/Vehicles.vue'
 import UserCfg from './components/UserCfg.vue'
+import Telemetry from './components/Telemetry.vue'
+import { useTelemetry, isTelemetrySupported } from './composables/useTelemetry'
 import Commlink from "./components/Commlink.vue";
 
 const currentView = ref('home')
+const telemetryAvailable = isTelemetrySupported()
+
+// Connect to the game's telemetry in the background if the player enabled it
+onMounted(() => {
+  if (telemetryAvailable) useTelemetry().autoConnect()
+})
 
 function navigateTo(view) {
   currentView.value = view
