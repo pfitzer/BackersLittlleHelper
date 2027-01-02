@@ -29,7 +29,7 @@
         <ul class="menu p-2">
           <li
               v-for="result in searchResults"
-              :key="result.id"
+              :key="result.uuid || result.id"
               @click="selectVehicle(result)"
           >
             <a class="flex items-center gap-3">
@@ -622,19 +622,24 @@ async function searchVehiclesList(query) {
     // Convert locale format (e.g., 'en' -> 'en_EN', 'de' -> 'de_DE')
     const apiLocale = locale.value === 'de' ? 'de_DE' : 'en_EN'
 
-    // Search for vehicles matching the query using POST
-    const url = `https://api.star-citizen.wiki/api/v2/vehicles/search?locale=${apiLocale}`
-    const cacheKey = `vehicle_search_${apiLocale}_${query}`
-    const ONE_WEEK_MS = 30 * 24 * 60 * 60 * 1000
+    // Search via the list endpoint with a name filter. The dedicated POST /vehicles/search
+    // endpoint only knows a fraction of the vehicles of the current game version.
+    const params = new URLSearchParams({
+      locale: apiLocale,
+      'filter[name]': query.trim(),
+      'page[size]': '25',
+      include: 'manufacturer'
+    })
+    const url = `https://api.star-citizen.wiki/api/v2/vehicles?${params}`
+    const cacheKey = `vehicle_search_v2_${apiLocale}_${query.trim().toLowerCase()}`
+    const ONE_DAY_MS = 24 * 60 * 60 * 1000
 
-    const data = await fetchWithCache(cacheKey, ONE_WEEK_MS, async () => {
+    const data = await fetchWithCache(cacheKey, ONE_DAY_MS, async () => {
       const response = await fetch(url, {
-        method: 'POST',
+        method: 'GET',
         headers: {
-          'accept': 'application/json',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({query})
+          'accept': 'application/json'
+        }
       })
 
       if (!response.ok) {
@@ -645,7 +650,13 @@ async function searchVehiclesList(query) {
     })
 
     if (data && data.data) {
-      searchResults.value = data.data
+      // The API can return the same vehicle name several times (e.g. variants of one model)
+      const seen = new Set()
+      searchResults.value = data.data.filter(vehicle => {
+        if (seen.has(vehicle.name)) return false
+        seen.add(vehicle.name)
+        return true
+      })
       showDropdown.value = true
     } else {
       searchResults.value = []

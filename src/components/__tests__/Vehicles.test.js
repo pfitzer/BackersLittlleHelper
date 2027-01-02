@@ -136,7 +136,7 @@ describe('Vehicles.vue', () => {
 
     expect(mockFetchWithCache).toHaveBeenCalledWith(
       expect.stringContaining('vehicle_search'),
-      30 * 24 * 60 * 60 * 1000, // 30 days
+      24 * 60 * 60 * 1000, // 1 day
       expect.any(Function)
     )
   })
@@ -176,6 +176,33 @@ describe('Vehicles.vue', () => {
     expect(wrapper.text()).toContain('Cutlass Black')
     expect(wrapper.text()).toContain('Cutlass Red')
     expect(wrapper.text()).toContain('Drake')
+  })
+
+  it('searches via the list endpoint with a name filter and removes duplicate names', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({
+        data: [
+          { uuid: 'a', id: 1, name: 'Cutlass Black', manufacturer: { name: 'Drake' } },
+          { uuid: 'b', id: 2, name: 'Cutlass Black', manufacturer: { name: 'Drake' } },
+          { uuid: 'c', id: 3, name: 'Cutlass Red', manufacturer: { name: 'Drake' } }
+        ]
+      })
+    })
+
+    const wrapper = mount(Vehicles, { global: { plugins: [i18n] } })
+    await wrapper.find('input[type="text"]').setValue('Cutlass')
+    await wrapper.vm.$nextTick()
+    await new Promise(resolve => setTimeout(resolve, 100))
+    await wrapper.vm.$nextTick()
+
+    const [url, options] = mockFetch.mock.calls[0]
+    const parsed = new URL(url)
+    expect(parsed.pathname).toBe('/api/v2/vehicles')
+    expect(parsed.searchParams.get('filter[name]')).toBe('Cutlass')
+    expect(parsed.searchParams.get('include')).toBe('manufacturer')
+    expect(options.method).toBe('GET')
+    expect(wrapper.findAll('li')).toHaveLength(2)
   })
 
   it('fetches vehicle details when selecting from dropdown', async () => {
@@ -244,7 +271,7 @@ describe('Vehicles.vue', () => {
 
     // Verify first call was for search
     expect(mockFetchWithCache.mock.calls[0][0]).toContain('vehicle_search')
-    expect(mockFetchWithCache.mock.calls[0][1]).toBe(30 * 24 * 60 * 60 * 1000)
+    expect(mockFetchWithCache.mock.calls[0][1]).toBe(24 * 60 * 60 * 1000)
 
     // Verify there's a call for details
     const detailsCalls = mockFetchWithCache.mock.calls.filter(call =>
