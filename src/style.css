@@ -18,6 +18,16 @@
     --color-success: #10b981;
     --color-warning: #f59e0b;
     --color-error: #ef4444;
+    /* DaisyUI 5 no longer derives the *-content colors automatically */
+    --color-base-content: #e2e8f0;
+    --color-primary-content: #ffffff;
+    --color-secondary-content: #000b11;
+    --color-accent-content: #ffffff;
+    --color-neutral-content: #e2e8f0;
+    --color-info-content: #ffffff;
+    --color-success-content: #000b11;
+    --color-warning-content: #000b11;
+    --color-error-content: #ffffff;
 }
 
 /* Replacements for classes removed in DaisyUI 5 */

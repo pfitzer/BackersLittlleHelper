@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { useCommLinks, parseCommLinksText } from '../useCommLinks'
+import { useCommLinks, parseCommLinksText, normalizeCommLinkItem } from '../useCommLinks'
 
 // Mock vue-i18n
 vi.mock('vue-i18n', () => ({
@@ -228,5 +228,25 @@ describe('parseCommLinksText', () => {
     const result = parseCommLinksText(broken)
 
     expect(result.items[0].content_html).toBe('a \\> b & c')
+  })
+})
+
+describe('normalizeCommLinkItem', () => {
+  it('derives title from the URL slug and summary from the content when missing', () => {
+    const item = normalizeCommLinkItem({
+      url: 'https://robertsspaceindustries.com/comm-link/transmission/21504-Inside-CIG-The-Genesis-Of-Alpha-50',
+      summary: '',
+      content_html: '<p><img src="x.jpg"></p><p>Traveler&#8217;s Guide &amp; more</p>'
+    })
+
+    expect(item.title).toBe('Inside CIG The Genesis Of Alpha 50')
+    expect(item.summary).toBe('Traveler\u2019s Guide & more')
+  })
+
+  it('keeps existing title and summary', () => {
+    const item = normalizeCommLinkItem({ title: 'T', summary: 'S', url: 'https://x/1-A', content_html: '<p>c</p>' })
+
+    expect(item.title).toBe('T')
+    expect(item.summary).toBe('S')
   })
 })

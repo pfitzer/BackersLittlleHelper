@@ -87,6 +87,36 @@ export function parseCommLinksText(text) {
   return JSON.parse(cleanCommLinksText(text))
 }
 
+function stripHtml(html) {
+  return (html || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/**
+ * The feed no longer delivers a title or summary for every item. Derive the title from the
+ * URL slug (".../21505-Letter-From-The-Chairman") and the summary from the content.
+ */
+export function normalizeCommLinkItem(item) {
+  const normalized = { ...item }
+  if (!normalized.title) {
+    const slug = (item.url || '').split('/').filter(Boolean).pop() || ''
+    normalized.title = slug.replace(/^\d+-/, '').replace(/-/g, ' ').trim()
+  }
+  if (!normalized.summary) {
+    const text = stripHtml(item.content_html)
+    normalized.summary = text.length > 240 ? `${text.slice(0, 240).trimEnd()}…` : text
+  }
+  return normalized
+}
+
 export function useCommLinks() {
   const { t: $t } = useI18n()
   const { fetchWithCache } = useApiCache()
@@ -131,7 +161,7 @@ export function useCommLinks() {
       })
 
       if (data && data.items) {
-        commLinks.value = data.items.slice(0, limit)
+        commLinks.value = data.items.slice(0, limit).map(normalizeCommLinkItem)
         console.log('Loaded', commLinks.value.length, 'comm-link items')
       } else {
         throw new Error('Invalid response format')
