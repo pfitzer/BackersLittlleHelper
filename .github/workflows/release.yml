@@ -29,6 +29,11 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
       # The Star Citizen SDK crates (telemetry) compile .proto files at build time
       - name: Install protoc
         run: choco install protoc --no-progress -y

@@ -51,6 +51,7 @@ A desktop application built with Tauri 2 and Vue.js for managing Star Citizen ga
   - **User Directory**: Backup, restore, and delete user data
   - **Shader Directory**: Delete shader cache
   - **Log Directory**: Delete logs with automatic size calculation and display
+- **HUD overlays** (Windows): transparent, click-through windows above the game that show live data from the game's local telemetry service: on foot, flight, mining and salvage (see [HUD overlays](#hud-overlays))
 - **Cross-platform**: Built with Tauri 2 for Windows, macOS, and Linux
 - **Multi-language Support**: Automatically detects OS language (English, German, and French supported)
 - **Modern UI**:
@@ -58,6 +59,28 @@ A desktop application built with Tauri 2 and Vue.js for managing Star Citizen ga
   - Custom RSI-inspired theme with sharp corners and blue glowing accents
   - Responsive design with dynamic font sizing
   - Noise texture overlay and atmospheric gradients
+
+## HUD overlays
+
+Backers Little Helper can show HUDs above the game using the local telemetry service of Star Citizen (enable it in the Telemetry tab; the app only reads telemetry and never triggers game actions; nothing leaves your PC). The HUDs work in windowed and borderless mode, not in exclusive fullscreen. Windows only.
+
+![On-foot HUD](docs/images/hud-onfoot.png)
+*On foot: health, oxygen, heart rate, needs, temperatures, radiation, location and the tracked contract*
+
+![Flight HUD](docs/images/hud-flight.png)
+*Flight: speed, altitudes, shields, fuel, IFCS switches, quantum travel and warning lamps*
+
+![Mining HUD](docs/images/hud-mining.png)
+*Mining*
+
+![Salvage HUD](docs/images/hud-salvage.png)
+*Salvage*
+
+- Each HUD can be moved, scaled and made more transparent; the frame and title and a dark background are optional. Edit mode: `Ctrl+Shift+H` (configurable).
+- Automatic profiles open the fitting HUD (on foot, flight, mining, salvage) from the game state.
+- **Limits of the data**: the telemetry has no rock, laser, cargo or tractor-beam data, so the mining and salvage HUDs show the ship state and the way home, not rock analysis. There is no damage per ship component, only the hull, the shield faces and the warning lamps.
+- The screenshots show the HUDs with fake data (the interface language follows your system language).
+- Details for developers: [docs/telemetry-backend.md](docs/telemetry-backend.md)
 
 ## Prerequisites
 
@@ -84,6 +107,12 @@ Run the application in development mode:
 
 ```bash
 npm run tauri dev
+```
+
+To develop the HUDs without the game, start the fake telemetry service in a second terminal, then connect to the printed address with passphrase `mock` in the Telemetry tab (Windows only):
+
+```bash
+npm run mock:telemetry
 ```
 
 ## Code Quality

@@ -45,6 +45,12 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
+      # Caches the registry and the SDK git dependencies (they are pinned to a tag)
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
       # The Star Citizen SDK crates (telemetry) compile .proto files at build time
       - name: Install protoc
         run: choco install protoc --no-progress -y
@@ -59,3 +65,6 @@ jobs:
 
       - name: Run Rust tests
         run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Clippy (tests and examples too)
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings

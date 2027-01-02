@@ -1,0 +1,42 @@
+name: SDK update check
+
+# The telemetry backend uses the Star Citizen SDK crates pinned to one `sc-<version>` tag. This weekly
+# job opens an issue when the SDK has a newer tag, so a new game version is not missed.
+# Bump process: docs/telemetry-backend.md ("SDK version").
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Compare the pinned tag with the newest SDK tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(grep -m1 -o 'tag = "sc-[^"]*"' src-tauri/Cargo.toml | sed 's/.*"\(.*\)"/\1/')
+          latest=$(gh api repos/cig-oss/starcitizen-sdk/tags --paginate -q '.[].name' | grep -E '^sc-[0-9]+(\.[0-9]+)*$' | sort -V | tail -1)
+          echo "pinned: $current, newest: $latest"
+          if [ -z "$current" ] || [ -z "$latest" ]; then
+            echo "could not read a tag"; exit 1
+          fi
+          newest=$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -1)
+          if [ "$latest" = "$current" ] || [ "$newest" != "$latest" ]; then
+            echo "up to date"; exit 0
+          fi
+          title="Update the Star Citizen SDK to $latest"
+          if [ -n "$(gh issue list --repo "$GITHUB_REPOSITORY" --state all --search "\"$title\" in:title" --json number -q '.[].number')" ]; then
+            echo "issue already exists"; exit 0
+          fi
+          gh issue create --repo "$GITHUB_REPOSITORY" --label telemetry --title "$title" --body "The SDK has a newer tag \`$latest\` (pinned: \`$current\`). Follow the bump process in docs/telemetry-backend.md (section \"SDK version\"): bump the tag for all SDK crates in \`src-tauri/Cargo.toml\`, check the field catalog and proto changes, run the tests, update \`licenses/starcitizen-sdk\` and \`THIRD_PARTY_NOTICES.md\` if the licence text changed."
