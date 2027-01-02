@@ -215,6 +215,18 @@ Limits of the data: the telemetry only has one overall `hull` health ratio, the 
 annunciators. There is no damage per component or per ship section, so the HUD cannot draw a damaged ship
 part by part.
 
+### Ship silhouette (#279)
+
+Widget `silhouette` (flight, mining and salvage HUDs): a generic ship drawing filled from the stern by the
+hull ratio, with the four shield faces as arcs around it. `fields` are exactly hull, front, back, left,
+right, ship name and vehicle type. The drawings (`src/utils/shipSilhouettes.js`) are **our own generic shapes
+per class** (fighter, heavy, cargo, industrial, explorer, ground, hover, boat, neutral); they do not trace a
+particular ship and nothing comes from game files, models or other projects. The class comes from the
+vehicle type of the telemetry (ground, hover, boat) and a small table of ship name keywords; unknown ships
+get the neutral shape. The Wiki API is not used because it has no data for the current game version.
+The telemetry has no damage per component, so only the overall hull and the shield faces are shown.
+Outlines of single ships (traced from official images) are not built; see the discussion in #279.
+
 ### Mining and salvage HUDs (#245, #246)
 
 Layouts `mining` and `salvage` (wide, open as 1300 x 170; shown by the automatic profiles for

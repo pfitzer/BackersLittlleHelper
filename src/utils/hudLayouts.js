@@ -25,7 +25,8 @@ import { BaseDirectory, exists, readTextFile } from '@tauri-apps/plugin-fs'
  * (optional "text", "invert" to warn when the value is false), compass, chips, log, contract
  * (the tracked contract, no field), lamps (a lamp per field: annunciators, IFCS switches, bools;
  * "fields" like chips), shield (the four shield faces: "fields" are exactly front, back, left,
- * right), row (up to 4 widgets side by side) and column (up to 10
+ * right), silhouette (own generic ship drawing filled by the hull with the shield faces around it:
+ * "fields" are exactly hull, front, back, left, right, ship name, vehicle type), row (up to 4 widgets side by side) and column (up to 10
  * widgets stacked; may hold rows). Rows and columns are not nested in rows.
  *
  * Fields are ids of the SDK field catalog. Scale and opacity are not part of the layout: they
@@ -34,7 +35,7 @@ import { BaseDirectory, exists, readTextFile } from '@tauri-apps/plugin-fs'
 
 export const LAYOUT_FILE = 'hud-layouts.json'
 
-export const WIDGET_TYPES = ['value', 'bar', 'ring', 'body', 'pulse', 'thermo', 'warning', 'compass', 'chips', 'log', 'contract', 'lamps', 'shield', 'row', 'column']
+export const WIDGET_TYPES = ['value', 'bar', 'ring', 'body', 'pulse', 'thermo', 'warning', 'compass', 'chips', 'log', 'contract', 'lamps', 'shield', 'silhouette', 'row', 'column']
 
 const SINGLE_FIELD_TYPES = ['value', 'bar', 'ring', 'body', 'pulse', 'thermo', 'warning', 'compass', 'log']
 const MAX_ROW_WIDGETS = 4
@@ -67,8 +68,7 @@ const FLIGHT_LAYOUT = {
     {
       type: 'column',
       widgets: [
-        { type: 'shield', fields: ['shield_front', 'shield_back', 'shield_left', 'shield_right'] },
-        { type: 'bar', field: 'hull' }
+        { type: 'silhouette', fields: ['hull', 'shield_front', 'shield_back', 'shield_left', 'shield_right', 'veh_name', 'veh_type'] }
       ]
     },
     {
@@ -111,8 +111,7 @@ const MINING_LAYOUT = {
     {
       type: 'column',
       widgets: [
-        { type: 'shield', fields: ['shield_front', 'shield_back', 'shield_left', 'shield_right'] },
-        { type: 'bar', field: 'hull' }
+        { type: 'silhouette', fields: ['hull', 'shield_front', 'shield_back', 'shield_left', 'shield_right', 'veh_name', 'veh_type'] }
       ]
     },
     {
@@ -151,8 +150,7 @@ const SALVAGE_LAYOUT = {
     {
       type: 'column',
       widgets: [
-        { type: 'bar', field: 'hull' },
-        { type: 'shield', fields: ['shield_front', 'shield_back', 'shield_left', 'shield_right'] }
+        { type: 'silhouette', fields: ['hull', 'shield_front', 'shield_back', 'shield_left', 'shield_right', 'veh_name', 'veh_type'] }
       ]
     },
     {
@@ -302,10 +300,11 @@ function normalizeWidget(widget, known, inRow = false, inColumn = false) {
     const fields = Array.isArray(widget.fields) ? widget.fields.filter(isKnown) : []
     return fields.length ? { type: widget.type, fields: fields.slice(0, MAX_LAMPS) } : null
   }
-  if (widget.type === 'shield') {
-    // The position of a field is its face, so all four must be there
-    const valid = Array.isArray(widget.fields) && widget.fields.length === 4 && widget.fields.every(isKnown)
-    return valid ? { type: 'shield', fields: [...widget.fields] } : null
+  if (widget.type === 'shield' || widget.type === 'silhouette') {
+    // The position of a field is its meaning, so all of them must be there
+    const count = widget.type === 'shield' ? 4 : 7
+    const valid = Array.isArray(widget.fields) && widget.fields.length === count && widget.fields.every(isKnown)
+    return valid ? { type: widget.type, fields: [...widget.fields] } : null
   }
   if (!SINGLE_FIELD_TYPES.includes(widget.type) || !isKnown(widget.field)) return null
 

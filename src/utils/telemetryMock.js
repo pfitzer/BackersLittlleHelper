@@ -10,6 +10,7 @@ const info = (id, label, longLabel, unit, kind, low = NONE, high = NONE, states 
 export const MOCK_CATALOG = [
   info('locomotion', 'LOCO', 'Locomotion', null, 'enum', NONE, NONE, ['ON_FOOT', 'EVA', 'SEATED']),
   info('operator_mode', 'MODE', 'Operator mode', null, 'enum', NONE, NONE, ['FLIGHT', 'MINING']),
+  info('veh_type', 'TYPE', 'Vehicle Type', null, 'enum', NONE, NONE, ['SPACESHIP', 'GROUND']),
   info('veh_name', 'SHIP', 'Vehicle', null, 'enum'),
   info('speed', 'SPEED', 'Speed', 'km/h', 'scalar'),
   info('radar_alt', 'R-ALT', 'Radar altitude', 'm', 'scalar'),
@@ -77,6 +78,7 @@ function mockValues(seconds) {
     locomotion: { ordinal: 1, name: 'ON_FOOT' },
     operator_mode: { ordinal: 1, name: 'FLIGHT' },
     veh_name: 'Aurora MR',
+    veh_type: { ordinal: 1, name: 'SPACESHIP' },
     speed: 430 + 290 * Math.sin(seconds / 3),
     radar_alt: Math.max(0, 1800 + 400 * Math.sin(seconds / 7)),
     vsi: 12 * Math.cos(seconds / 3),
