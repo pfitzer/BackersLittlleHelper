@@ -20,6 +20,20 @@ SDK's `SDK_VERSION.md`). **All SDK crates must use the same tag.** For a new gam
 the tag in `src-tauri/Cargo.toml` for `sc-telemetry-client`, `sc-telemetry-proto`,
 `sc-field-catalog` and `sc-telemetry-mock`, then run `cargo test`.
 
+Bump checklist (new game version):
+
+1. Bump the tag for all four SDK crates in `src-tauri/Cargo.toml` (same tag everywhere).
+2. Read the SDK's release notes, `SDK_VERSION.md` and the changes of `fields.toml` and the `.proto` files:
+   new fields, renamed or removed ids, changed enum names (HUD layouts and `hudProfiles.js` use them).
+3. Run `cargo test`, `cargo clippy --all-targets` and `npx vitest run`. The backend tests use the mock of
+   the same tag. Fix layouts that name removed fields (`src/utils/hudLayouts.js`, fake data in
+   `src/utils/telemetryMock.js`).
+4. If the licence or notice text changed, update `licenses/starcitizen-sdk/` and `THIRD_PARTY_NOTICES.md`.
+5. Try it with the game (`docs/telemetry-backend.md`, "Testing without the game", for the fake service).
+
+A weekly workflow (`.github/workflows/sdk-update.yml`) compares the pinned tag with the newest `sc-*` tag
+of the SDK and opens an issue when there is a newer one. It can also be started by hand.
+
 ## Events (backend -> frontend)
 
 | Event | Payload | When |
@@ -54,6 +68,21 @@ waits one second before its first call, so a regenerated passphrase does not cau
 
 `cargo test` runs the backend against the SDK's `sc-telemetry-mock` (frames, passphrase, throttling,
 rejection, reconnect). The Telemetry Viewer from the SDK releases can be used to check the game side.
+
+**Fake game service for development.** All HUDs can be developed and tried in the real app without the
+game:
+
+```text
+npm run mock:telemetry                      # tour: on foot, flight, mining, salvage, 20 s each
+npm run mock:telemetry -- --scenario flight # one scenario: onfoot, flight, mining, salvage
+npm run mock:telemetry -- --capture my.capture   # replay a capture recorded from a live game
+```
+
+It prints an address (`127.0.0.1:<port>`) and the passphrase `mock`. Start the app (`npm run tauri dev`),
+enter both in the Telemetry tab and connect. The tour also exercises the automatic profiles (#242). The
+synthetic frames only carry what the HUDs show (vitals, operator mode, basic flight data, shield faces);
+fields that are not in them show `—`. Windows only, like the backend. For HUDs in a browser without the
+app use `http://localhost:<vite port>/#/hud/<id>` (fake data from `src/utils/telemetryMock.js`).
 
 ## Spike #238: status
 

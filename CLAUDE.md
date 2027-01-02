@@ -84,7 +84,15 @@ The application uses Vue 3 Composition API with composables for shared logic:
    - One connection to the game's local telemetry service (SDK crates from `cig-oss/starcitizen-sdk`, git dependencies pinned to one `sc-<version>` tag), shared by all windows
    - Emits `telemetry://status` and throttled `telemetry://frame` events; commands `telemetry_connect`, `telemetry_disconnect`, `telemetry_status`, `telemetry_set_fields`, `telemetry_set_frame_rate`
    - Never calls `TriggerGameAction` (developer licence). Needs `protoc` to build; tests run against `sc-telemetry-mock`
+   - Commands: `telemetry_connect|disconnect|status|set_fields|set_frame_rate|field_catalog|subscribe|unsubscribe`; frames carry `fields` (raw), `display` (`{text, level, ratio}` from the SDK catalog), `game` (`{state, menuOpen}`) and `contract` (tracked contract, kept by the SDK latch)
    - Details: `docs/telemetry-backend.md`
+
+5. **HUD overlays** (`src-tauri/src/hud.rs`, Windows only): transparent, click-through, always-on-top windows labelled `hud-<id>` (`preview`, `flight`, `mining`, `salvage`, `onfoot`)
+   - Commands: `open_hud`, `close_hud`, `resize_hud` (grow only), `list_huds`, `set_hud_edit_mode`, `set_hud_style` (scale, opacity, frame, backdrop), `hud_state`, `set_edit_shortcut`. Events: `hud://edit-mode|style|layout|closed`
+   - `open_hud` must stay `async` (a synchronous command deadlocks window creation on Windows). The edit shortcut (default `Ctrl+Shift+H`) is polled with `GetAsyncKeyState`: `RegisterHotKey` does not work while the game has focus
+   - Frontend: `HudShell.vue` (one HUD window), widgets in `src/components/hud/` (value, bar, ring, body, pulse, thermo, warning, compass, chips, log, contract, lamps, shield; `row` and `column` group them), layouts in `src/utils/hudLayouts.js` (`DEFAULT_LAYOUTS`, overridable by `hud-layouts.json`), window positions in `huds.json`, automatic profiles in `useHudProfiles.js` / `src/utils/hudProfiles.js` (`hud-auto.json`), fake data for browser development in `src/utils/telemetryMock.js` (`#/hud/<id>`)
+   - HUDs are wide and low (layouts are `horizontal` columns). HUD art is own SVG/CSS only: no CIG artwork or logos (see the compliance checklist in CONTRIBUTING.md)
+   - Develop without the game: `npm run mock:telemetry` starts a fake telemetry service (`src-tauri/examples/mock_telemetry.rs`)
 
 ### State Management
 
