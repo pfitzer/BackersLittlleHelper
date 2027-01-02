@@ -183,7 +183,8 @@ fn set_edit_mode(app: &AppHandle, huds: &Huds, enabled: bool) {
 }
 
 #[tauri::command]
-pub fn open_hud(app: AppHandle, huds: State<'_, Huds>, request: OpenRequest) -> Result<Rect, String> {
+// async: creating a window from a synchronous command blocks the main thread on Windows
+pub async fn open_hud(app: AppHandle, huds: State<'_, Huds>, request: OpenRequest) -> Result<Rect, String> {
     if !is_valid_id(&request.id) {
         return Err(format!("unknown HUD `{}`", request.id));
     }
