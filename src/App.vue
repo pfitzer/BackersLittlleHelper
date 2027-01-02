@@ -79,6 +79,7 @@ import Vehicles from './components/Vehicles.vue'
 import UserCfg from './components/UserCfg.vue'
 import Telemetry from './components/Telemetry.vue'
 import { useTelemetry, isTelemetrySupported } from './composables/useTelemetry'
+import { useHuds } from './composables/useHuds'
 import Commlink from "./components/Commlink.vue";
 
 const currentView = ref('home')
@@ -86,7 +87,10 @@ const telemetryAvailable = isTelemetrySupported()
 
 // Connect to the game's telemetry in the background if the player enabled it
 onMounted(() => {
-  if (telemetryAvailable) useTelemetry().autoConnect()
+  if (telemetryAvailable) {
+    useTelemetry().autoConnect()
+    useHuds().restore()
+  }
 })
 
 function navigateTo(view) {

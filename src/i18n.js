@@ -224,6 +224,30 @@ const messages = {
       licences: 'Licences and notices',
       licenceSplit: 'The code of this app is under the MIT licence. The telemetry features use the Star Citizen SDK, which is licensed by RSI under its own terms (below). RSI materials are not sublicensed.'
     },
+    hud: {
+      title: 'HUD overlays',
+      intro: 'Transparent windows above your game that show live telemetry. They are click-through while you play.',
+      requirement: 'Works in windowed and borderless mode, not in exclusive fullscreen. Windows only.',
+      editModeOn: 'Edit layout',
+      editModeOff: 'Finish editing',
+      shortcut: 'Shortcut',
+    shortcutPress: 'Press keys',
+    shortcutHint: 'Click the field and press a new combination if the game swallows this one. Works while in the game.',
+      open: 'Show',
+      close: 'Hide',
+      reset: 'Reset position',
+      scale: 'Size',
+      opacity: 'Opacity',
+      editHint: 'Drag to move, drag the edges to resize',
+      notAvailable: 'Not available yet.',
+      names: {
+        preview: 'Preview',
+        flight: 'Flight',
+        mining: 'Mining',
+        salvage: 'Salvage',
+        onfoot: 'On foot'
+      }
+    },
     tools: {
       title: 'Tools',
       installationDir: 'Installation Directory',
@@ -549,6 +573,30 @@ const messages = {
       licences: 'Lizenzen und Hinweise',
       licenceSplit: 'Der Code dieser App steht unter der MIT-Lizenz. Die Telemetrie-Funktionen nutzen das Star Citizen SDK, das RSI unter eigenen Bedingungen lizenziert (unten, im englischen Original). RSI-Materialien werden nicht unterlizenziert.'
     },
+    hud: {
+      title: 'HUD-Overlays',
+      intro: 'Transparente Fenster über deinem Spiel, die Live-Telemetrie anzeigen. Beim Spielen sind sie klick-durchlässig.',
+      requirement: 'Funktioniert im Fenster- und Rahmenlos-Modus, nicht im exklusiven Vollbild. Nur Windows.',
+      editModeOn: 'Layout bearbeiten',
+      editModeOff: 'Bearbeiten beenden',
+      shortcut: 'Tastenkürzel',
+    shortcutPress: 'Tasten drücken',
+    shortcutHint: 'Feld anklicken und neue Kombination drücken, falls das Spiel diese abfängt. Gilt auch im Spiel.',
+      open: 'Anzeigen',
+      close: 'Ausblenden',
+      reset: 'Position zurücksetzen',
+      scale: 'Größe',
+      opacity: 'Deckkraft',
+      editHint: 'Ziehen zum Verschieben, an den Rändern ziehen zum Skalieren',
+      notAvailable: 'Noch nicht verfügbar.',
+      names: {
+        preview: 'Vorschau',
+        flight: 'Flug',
+        mining: 'Mining',
+        salvage: 'Bergung',
+        onfoot: 'Zu Fuß'
+      }
+    },
     tools: {
       title: 'Werkzeuge',
       installationDir: 'Installationsverzeichnis',
@@ -873,6 +921,30 @@ const messages = {
       contact: 'Assistance et questions sur la confidentialité :',
       licences: 'Licences et mentions',
       licenceSplit: 'Le code de cette application est sous licence MIT. Les fonctions de télémétrie utilisent le SDK Star Citizen, concédé par RSI sous ses propres conditions (ci-dessous, en anglais). Les contenus de RSI ne sont pas sous-licenciés.'
+    },
+    hud: {
+      title: 'Surcouches HUD',
+      intro: 'Fenêtres transparentes au-dessus de votre jeu affichant la télémétrie en direct. Elles laissent passer les clics pendant que vous jouez.',
+      requirement: 'Fonctionne en mode fenêtré et sans bordure, pas en plein écran exclusif. Windows uniquement.',
+      editModeOn: 'Modifier la disposition',
+      editModeOff: 'Terminer la modification',
+      shortcut: 'Raccourci',
+    shortcutPress: 'Appuyer sur les touches',
+    shortcutHint: "Cliquez sur le champ et appuyez sur une autre combinaison si le jeu bloque celle-ci. Fonctionne dans le jeu.",
+      open: 'Afficher',
+      close: 'Masquer',
+      reset: 'Réinitialiser la position',
+      scale: 'Taille',
+      opacity: 'Opacité',
+      editHint: 'Glisser pour déplacer, tirer sur les bords pour redimensionner',
+      notAvailable: 'Pas encore disponible.',
+      names: {
+        preview: 'Aperçu',
+        flight: 'Vol',
+        mining: 'Minage',
+        salvage: 'Récupération',
+        onfoot: 'À pied'
+      }
     },
     tools: {
       title: 'Outils',
