@@ -64,11 +64,13 @@ pub struct Rect {
 pub struct Style {
     pub scale: f64,
     pub opacity: f64,
+    /// Draw the border, the background box and the title. Off by default: the overlay is just the widgets.
+    pub frame: bool,
 }
 
 impl Default for Style {
     fn default() -> Self {
-        Self { scale: 1.0, opacity: 1.0 }
+        Self { scale: 1.0, opacity: 1.0, frame: false }
     }
 }
 
@@ -78,6 +80,7 @@ pub struct OpenRequest {
     pub rect: Option<Rect>,
     pub scale: Option<f64>,
     pub opacity: Option<f64>,
+    pub frame: Option<bool>,
 }
 
 #[derive(Debug, Serialize)]
@@ -91,6 +94,7 @@ pub struct HudInfo {
 pub struct HudState {
     pub scale: f64,
     pub opacity: f64,
+    pub frame: bool,
     pub edit_mode: bool,
 }
 
@@ -106,12 +110,12 @@ pub fn is_valid_id(id: &str) -> bool {
     HUD_IDS.contains(&id)
 }
 
-/// Keeps scale and opacity in a range where a HUD stays usable.
+/// Keeps scale and opacity in a range where a HUD stays usable (frame stays off, callers set it).
 pub fn clamp_style(scale: f64, opacity: f64) -> Style {
     let fix = |value: f64, min: f64, max: f64, default: f64| {
         if value.is_finite() { value.clamp(min, max) } else { default }
     };
-    Style { scale: fix(scale, 0.5, 3.0, 1.0), opacity: fix(opacity, 0.2, 1.0, 1.0) }
+    Style { scale: fix(scale, 0.5, 3.0, 1.0), opacity: fix(opacity, 0.2, 1.0, 1.0), frame: false }
 }
 
 fn contains_point(monitor: &Rect, x: i64, y: i64) -> bool {
@@ -201,7 +205,7 @@ pub async fn open_hud(app: AppHandle, huds: State<'_, Huds>, request: OpenReques
         return Err(format!("unknown HUD `{}`", request.id));
     }
     let label = label(&request.id);
-    let style = clamp_style(request.scale.unwrap_or(1.0), request.opacity.unwrap_or(1.0));
+    let style = Style { frame: request.frame.unwrap_or(false), ..clamp_style(request.scale.unwrap_or(1.0), request.opacity.unwrap_or(1.0)) };
     huds.styles.lock().unwrap().insert(request.id.clone(), style);
 
     let rect = resolve_rect(request.rect, &monitor_rects(&app), &request.id);
@@ -231,7 +235,7 @@ pub async fn open_hud(app: AppHandle, huds: State<'_, Huds>, request: OpenReques
         window.show().map_err(|error| error.to_string())?;
     }
 
-    let _ = app.emit(STYLE_EVENT, serde_json::json!({ "id": request.id, "scale": style.scale, "opacity": style.opacity }));
+    let _ = app.emit(STYLE_EVENT, serde_json::json!({ "id": request.id, "scale": style.scale, "opacity": style.opacity, "frame": style.frame }));
     Ok(rect)
 }
 
@@ -260,13 +264,13 @@ pub fn set_hud_edit_mode(app: AppHandle, huds: State<'_, Huds>, enabled: bool) {
 }
 
 #[tauri::command]
-pub fn set_hud_style(app: AppHandle, huds: State<'_, Huds>, id: String, scale: f64, opacity: f64) -> Result<(), String> {
+pub fn set_hud_style(app: AppHandle, huds: State<'_, Huds>, id: String, scale: f64, opacity: f64, frame: Option<bool>) -> Result<(), String> {
     if !is_valid_id(&id) {
         return Err(format!("unknown HUD `{id}`"));
     }
-    let style = clamp_style(scale, opacity);
+    let style = Style { frame: frame.unwrap_or(false), ..clamp_style(scale, opacity) };
     huds.styles.lock().unwrap().insert(id.clone(), style);
-    let _ = app.emit(STYLE_EVENT, serde_json::json!({ "id": id, "scale": style.scale, "opacity": style.opacity }));
+    let _ = app.emit(STYLE_EVENT, serde_json::json!({ "id": id, "scale": style.scale, "opacity": style.opacity, "frame": style.frame }));
     Ok(())
 }
 
@@ -274,7 +278,7 @@ pub fn set_hud_style(app: AppHandle, huds: State<'_, Huds>, id: String, scale: f
 #[tauri::command]
 pub fn hud_state(huds: State<'_, Huds>, id: String) -> HudState {
     let style = huds.styles.lock().unwrap().get(&id).copied().unwrap_or_default();
-    HudState { scale: style.scale, opacity: style.opacity, edit_mode: huds.edit_mode.load(Ordering::Relaxed) }
+    HudState { scale: style.scale, opacity: style.opacity, frame: style.frame, edit_mode: huds.edit_mode.load(Ordering::Relaxed) }
 }
 
 /// Reports moves and resizes of HUD windows (the frontend saves them) and closed windows.

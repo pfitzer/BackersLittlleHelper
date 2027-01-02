@@ -238,6 +238,7 @@ const messages = {
       reset: 'Reset position',
       scale: 'Size',
       opacity: 'Opacity',
+      frame: 'Frame and title',
       editHint: 'Drag to move, drag the edges to resize',
       notAvailable: 'Not available yet.',
       auto: {
@@ -609,6 +610,7 @@ const messages = {
       reset: 'Position zurücksetzen',
       scale: 'Größe',
       opacity: 'Deckkraft',
+      frame: 'Rahmen und Titel',
       editHint: 'Ziehen zum Verschieben, an den Rändern ziehen zum Skalieren',
       notAvailable: 'Noch nicht verfügbar.',
       auto: {
@@ -980,6 +982,7 @@ const messages = {
       reset: 'Réinitialiser la position',
       scale: 'Taille',
       opacity: 'Opacité',
+      frame: 'Cadre et titre',
       editHint: 'Glisser pour déplacer, tirer sur les bords pour redimensionner',
       notAvailable: 'Pas encore disponible.',
       auto: {

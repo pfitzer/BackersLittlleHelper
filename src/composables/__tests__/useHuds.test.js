@@ -52,14 +52,14 @@ describe('useHuds', () => {
   })
 
   it('opens a HUD with the saved layout and remembers the position the backend used', async () => {
-    files['huds.json'] = JSON.stringify({ preview: { rect: { x: 5, y: 6, width: 300, height: 200 }, scale: 1.5, opacity: 0.8 } })
+    files['huds.json'] = JSON.stringify({ preview: { rect: { x: 5, y: 6, width: 300, height: 200 }, scale: 1.5, opacity: 0.8, frame: false } })
     const huds = useHuds()
     await huds.init()
 
     await huds.open('preview')
 
     expect(invoke).toHaveBeenCalledWith('open_hud', {
-      request: { id: 'preview', rect: { x: 5, y: 6, width: 300, height: 200 }, scale: 1.5, opacity: 0.8 }
+      request: { id: 'preview', rect: { x: 5, y: 6, width: 300, height: 200 }, scale: 1.5, opacity: 0.8, frame: false }
     })
     // The backend answered with a different rect (for example moved back onto a monitor)
     expect(huds.layouts.value.preview.rect).toEqual(RECT)
@@ -73,7 +73,7 @@ describe('useHuds', () => {
 
     await huds.open('preview')
 
-    expect(invoke).toHaveBeenCalledWith('open_hud', { request: { id: 'preview', rect: null, scale: 1, opacity: 1 } })
+    expect(invoke).toHaveBeenCalledWith('open_hud', { request: { id: 'preview', rect: null, scale: 1, opacity: 1, frame: false } })
   })
 
   it('saves moves and resizes reported by the backend, debounced', async () => {
@@ -98,9 +98,22 @@ describe('useHuds', () => {
     await huds.setStyle('preview', { scale: 2 })
     await huds.setStyle('preview', { opacity: 0.5 })
 
-    expect(invoke).toHaveBeenLastCalledWith('set_hud_style', { id: 'preview', scale: 2, opacity: 0.5 })
+    expect(invoke).toHaveBeenLastCalledWith('set_hud_style', { id: 'preview', scale: 2, opacity: 0.5, frame: false })
     await huds.flush()
     expect(savedLayouts().preview).toMatchObject({ scale: 2, opacity: 0.5 })
+  })
+
+  it('stores the frame setting, off by default, and sends it to the backend', async () => {
+    const huds = useHuds()
+    await huds.init()
+    expect(huds.styleOf('preview').frame).toBe(false)
+    await huds.open('preview')
+
+    await huds.setStyle('preview', { frame: true })
+
+    expect(invoke).toHaveBeenLastCalledWith('set_hud_style', { id: 'preview', scale: 1, opacity: 1, frame: true })
+    await huds.flush()
+    expect(savedLayouts().preview).toMatchObject({ frame: true })
   })
 
   it('does not call the backend for the style of a closed HUD', async () => {
@@ -110,7 +123,7 @@ describe('useHuds', () => {
     await huds.setStyle('preview', { scale: 2 })
 
     expect(invoke).not.toHaveBeenCalledWith('set_hud_style', expect.anything())
-    expect(huds.styleOf('preview')).toEqual({ scale: 2, opacity: 1 })
+    expect(huds.styleOf('preview')).toEqual({ scale: 2, opacity: 1, frame: false })
   })
 
   it('restores only the HUDs that were open before', async () => {
@@ -148,7 +161,7 @@ describe('useHuds', () => {
     await huds.resetLayout('preview')
 
     expect(huds.layouts.value.preview.rect).toEqual(RECT) // the backend's default, saved again by open()
-    expect(invoke).toHaveBeenCalledWith('open_hud', { request: { id: 'preview', rect: null, scale: 1, opacity: 1 } })
+    expect(invoke).toHaveBeenCalledWith('open_hud', { request: { id: 'preview', rect: null, scale: 1, opacity: 1, frame: false } })
   })
 
   it('tracks the edit mode from the shortcut and from the button', async () => {

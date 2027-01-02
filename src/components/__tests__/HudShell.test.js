@@ -79,6 +79,26 @@ describe('HudShell', () => {
     expect(wrapper.find('.hud-drag').exists()).toBe(true)
   })
 
+  it('shows no frame and no title by default, but both when the style asks for it', async () => {
+    const wrapper = await mountHud()
+
+    expect(wrapper.find('.hud-frame').classes()).toContain('frameless')
+    expect(wrapper.find('.hud-title').exists()).toBe(false)
+
+    listeners['hud://style']({ payload: { id: 'preview', scale: 1, opacity: 1, frame: true } })
+    await flushPromises()
+
+    expect(wrapper.find('.hud-frame').classes()).not.toContain('frameless')
+    expect(wrapper.find('.hud-title').exists()).toBe(true)
+  })
+
+  it('always shows the frame while editing, so the window area is visible', async () => {
+    const wrapper = await mountHud('preview', { scale: 1, opacity: 1, frame: false, editMode: true })
+
+    expect(wrapper.find('.hud-frame').classes()).not.toContain('frameless')
+    expect(wrapper.find('.hud-title').exists()).toBe(true)
+  })
+
   it('only reacts to style updates for its own HUD', async () => {
     const wrapper = await mountHud()
 
@@ -86,7 +106,7 @@ describe('HudShell', () => {
     listeners['hud://style']({ payload: { id: 'preview', scale: 1.5, opacity: 0.7 } })
     await flushPromises()
 
-    expect(wrapper.vm.style).toEqual({ scale: 1.5, opacity: 0.7 })
+    expect(wrapper.vm.style).toEqual({ scale: 1.5, opacity: 0.7, frame: false })
   })
 
   it('shows the catalog text and the level from the frames', async () => {

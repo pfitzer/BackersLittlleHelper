@@ -142,6 +142,10 @@
                 <input type="range" min="0.2" max="1" step="0.05" class="range range-xs w-40" :value="huds.styleOf(id).opacity" data-control="opacity" @input="huds.setStyle(id, { opacity: Number($event.target.value) })" />
                 <span class="font-mono w-10">{{ Math.round(huds.styleOf(id).opacity * 100) }}%</span>
               </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" class="checkbox checkbox-sm" :checked="huds.styleOf(id).frame" data-control="frame" @change="huds.setStyle(id, { frame: $event.target.checked })" />
+                {{ $t('hud.frame') }}
+              </label>
             </div>
           </div>
 

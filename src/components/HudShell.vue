@@ -1,12 +1,12 @@
 <template>
-  <div class="hud-frame" :class="{ editing: editMode }" :data-hud="hudId">
+  <div class="hud-frame" :class="{ editing: editMode, frameless: !showFrame }" :data-hud="hudId">
     <div v-if="editMode" class="hud-drag" data-tauri-drag-region>
       <span data-tauri-drag-region>{{ $t('hud.editHint') }}</span>
     </div>
 
     <div class="hud-content" :style="contentStyle">
       <div class="hud-panel" :data-hud="hudId">
-        <div class="hud-title">{{ $t(`hud.names.${hudId}`) }}</div>
+        <div v-if="showFrame" class="hud-title">{{ $t(`hud.names.${hudId}`) }}</div>
         <HudRenderer v-if="layout.widgets.length" :layout="layout" :catalog="data.catalog.value" :fields="data.fields.value" :display="data.display.value" :contract="data.contract.value" />
         <div v-else class="hud-row" data-testid="not-available">{{ $t('hud.notAvailable') }}</div>
         <div v-if="layout.widgets.length && !data.connected.value" class="hud-row hud-offline" data-testid="offline">{{ $t('hud.noConnection') }}</div>
@@ -30,7 +30,9 @@ const props = defineProps({
 })
 
 const editMode = ref(false)
-const style = ref({ scale: 1, opacity: 1 })
+const style = ref({ scale: 1, opacity: 1, frame: false })
+// The frame is always shown while editing, so the player sees the area of the window
+const showFrame = computed(() => style.value.frame || editMode.value)
 const layout = ref({ widgets: [] })
 const data = useHudData(`hud-${props.hudId}`, props.mock === undefined ? {} : { mock: props.mock })
 const unlisten = []
@@ -47,12 +49,12 @@ const contentStyle = computed(() => ({
 onMounted(async () => {
   try {
     const state = await invoke('hud_state', { id: props.hudId })
-    style.value = { scale: state.scale, opacity: state.opacity }
+    style.value = { scale: state.scale, opacity: state.opacity, frame: !!state.frame }
     editMode.value = state.editMode
     unlisten.push(
       await listen('hud://edit-mode', event => { editMode.value = !!event.payload.enabled }),
       await listen('hud://style', event => {
-        if (event.payload.id === props.hudId) style.value = { scale: event.payload.scale, opacity: event.payload.opacity }
+        if (event.payload.id === props.hudId) style.value = { scale: event.payload.scale, opacity: event.payload.opacity, frame: !!event.payload.frame }
       })
     )
   } catch (error) {
@@ -71,7 +73,7 @@ onBeforeUnmount(() => {
   data.dispose()
 })
 
-defineExpose({ editMode, style, layout, data })
+defineExpose({ editMode, style, layout, data, showFrame })
 </script>
 
 <style scoped>
@@ -104,6 +106,14 @@ defineExpose({ editMode, style, layout, data })
   padding: 8px 12px;
   background: rgba(0, 11, 17, 0.6);
   border: 1px solid rgba(59, 130, 246, 0.5);
+}
+.hud-frame.frameless:not(.editing) .hud-panel {
+  background: transparent;
+  border-color: transparent;
+  padding: 0;
+  margin: 8px;
+  /* no box behind the widgets any more: keep them readable over the game */
+  text-shadow: 0 0 3px #000, 0 0 6px rgba(0, 0, 0, 0.9);
 }
 .hud-title { color: #3b82f6; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px; }
 .hud-row { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; }

@@ -11,7 +11,7 @@ export const AVAILABLE_HUDS = ['preview', 'onfoot']
 
 export const EDIT_SHORTCUT = 'Ctrl+Shift+H'
 
-export const DEFAULT_STYLE = { scale: 1, opacity: 1 }
+export const DEFAULT_STYLE = { scale: 1, opacity: 1, frame: false }
 
 // Shared state: the layout of every HUD (rect in physical pixels, scale, opacity, open on start)
 const layouts = ref({})
@@ -29,7 +29,11 @@ function layoutOf(id) {
 
 function styleOf(id) {
   const layout = layoutOf(id)
-  return { scale: layout.scale ?? DEFAULT_STYLE.scale, opacity: layout.opacity ?? DEFAULT_STYLE.opacity }
+  return {
+    scale: layout.scale ?? DEFAULT_STYLE.scale,
+    opacity: layout.opacity ?? DEFAULT_STYLE.opacity,
+    frame: layout.frame ?? DEFAULT_STYLE.frame
+  }
 }
 
 async function loadLayouts() {
@@ -99,9 +103,9 @@ export function useHuds() {
   async function open(id, { remember = true } = {}) {
     error.value = ''
     const layout = layoutOf(id)
-    const { scale, opacity } = styleOf(id)
+    const { scale, opacity, frame } = styleOf(id)
     try {
-      const rect = await invoke('open_hud', { request: { id, rect: layout.rect ?? null, scale, opacity } })
+      const rect = await invoke('open_hud', { request: { id, rect: layout.rect ?? null, scale, opacity, frame } })
       // The backend may have moved the window back onto a monitor
       updateLayout(id, remember ? { rect, enabled: true } : { rect })
       openState.value = { ...openState.value, [id]: true }
@@ -126,7 +130,7 @@ export function useHuds() {
     updateLayout(id, style)
     if (openState.value[id]) {
       try {
-        await invoke('set_hud_style', { id, scale: style.scale, opacity: style.opacity })
+        await invoke('set_hud_style', { id, scale: style.scale, opacity: style.opacity, frame: style.frame })
       } catch (err) {
         error.value = String(err)
       }
