@@ -7,6 +7,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "tauri": "tauri",
+    "licenses:installer": "node scripts/build-installer-license.mjs",
+    "licenses:third-party": "node scripts/third-party-licenses.mjs",
     "mock:telemetry": "cargo run --manifest-path src-tauri/Cargo.toml --example mock_telemetry --",
     "test": "vitest",
     "test:ui": "vitest --ui",
