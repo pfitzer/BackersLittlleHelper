@@ -1,5 +1,5 @@
 <template>
-  <div class="hud-widgets" data-testid="hud-widgets">
+  <div class="hud-widgets" :class="layout.direction === 'horizontal' ? 'horizontal' : 'vertical'" data-testid="hud-widgets">
     <HudWidget v-for="(widget, index) in layout.widgets" :key="index" :widget="widget" :catalog="catalog" :fields="fields" :display="display" :contract="contract" />
   </div>
 </template>

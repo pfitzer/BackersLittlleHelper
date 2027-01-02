@@ -150,6 +150,23 @@ describe('HudContract', () => {
   })
 })
 
+describe('HudRenderer direction and columns', () => {
+  const layout = direction => ({ direction, widgets: [{ type: 'column', widgets: [{ type: 'value', field: 'a' }, { type: 'row', widgets: [{ type: 'ring', field: 'b' }] }] }, { type: 'column', widgets: [{ type: 'value', field: 'c' }] }] })
+
+  it('lays the widgets out left to right for a horizontal layout and stacks them otherwise', () => {
+    expect(mount(HudRenderer, { props: { layout: layout('horizontal') }, ...plugins }).find('[data-testid="hud-widgets"]').classes()).toContain('horizontal')
+    expect(mount(HudRenderer, { props: { layout: layout('vertical') }, ...plugins }).find('[data-testid="hud-widgets"]').classes()).toContain('vertical')
+  })
+
+  it('renders columns with their widgets, also rows inside', () => {
+    const wrapper = mount(HudRenderer, { props: { layout: layout('horizontal') }, ...plugins })
+
+    const columns = wrapper.findAll('[data-widget="column"]')
+    expect(columns).toHaveLength(2)
+    expect(columns[0].find('[data-widget="row"] [data-widget="ring"]').exists()).toBe(true)
+  })
+})
+
 describe('HudRenderer with rows and contract', () => {
   it('renders widgets inside a row next to each other', () => {
     const layout = { widgets: [{ type: 'row', widgets: [{ type: 'ring', field: 'oxygen' }, { type: 'body', field: 'health' }, { type: 'pulse', field: 'heart_rate' }] }, { type: 'contract' }] }

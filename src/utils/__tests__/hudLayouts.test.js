@@ -42,7 +42,7 @@ describe('normalizeLayout', () => {
       known
     )
 
-    expect(layout).toEqual({ widgets: [{ type: 'chips', fields: ['health'] }, { type: 'bar', field: 'health' }] })
+    expect(layout).toEqual({ direction: 'vertical', widgets: [{ type: 'chips', fields: ['health'] }, { type: 'bar', field: 'health' }] })
   })
 
   it('returns null when nothing usable is left', () => {
@@ -99,7 +99,51 @@ describe('normalizeLayout', () => {
   it('checks the fields inside rows against the catalog', () => {
     const layout = normalizeLayout({ widgets: [{ type: 'row', widgets: [{ type: 'ring', field: 'nope' }, { type: 'ring', field: 'oxygen' }] }] }, new Set(['oxygen']))
 
-    expect(layout).toEqual({ widgets: [{ type: 'row', widgets: [{ type: 'ring', field: 'oxygen' }] }] })
+    expect(layout).toEqual({ direction: 'vertical', widgets: [{ type: 'row', widgets: [{ type: 'ring', field: 'oxygen' }] }] })
+  })
+
+  it('keeps a valid direction and falls back to vertical for a missing or wrong one', () => {
+    const widgets = [{ type: 'value', field: 'speed' }]
+
+    expect(normalizeLayout({ direction: 'horizontal', widgets }).direction).toBe('horizontal')
+    expect(normalizeLayout({ widgets }).direction).toBe('vertical')
+    expect(normalizeLayout({ direction: 'diagonal', widgets }).direction).toBe('vertical')
+  })
+
+  it('supports columns that hold rows, but no columns in rows or columns in columns', () => {
+    const layout = normalizeLayout({
+      widgets: [
+        {
+          type: 'column',
+          widgets: [
+            { type: 'row', widgets: [{ type: 'value', field: 'a' }, { type: 'column', widgets: [{ type: 'value', field: 'b' }] }] },
+            { type: 'column', widgets: [{ type: 'value', field: 'c' }] },
+            { type: 'bar', field: 'd' }
+          ]
+        },
+        { type: 'column', widgets: [] },
+        { type: 'column' }
+      ]
+    })
+
+    expect(layout.widgets).toHaveLength(1)
+    const [row, bar] = layout.widgets[0].widgets
+    expect(row).toEqual({ type: 'row', widgets: [{ type: 'value', field: 'a' }] })
+    expect(bar).toEqual({ type: 'bar', field: 'd' })
+    expect(layout.widgets[0].widgets).toHaveLength(2)
+  })
+
+  it('limits a column to ten widgets', () => {
+    const layout = normalizeLayout({ widgets: [{ type: 'column', widgets: Array.from({ length: 15 }, () => ({ type: 'value', field: 'a' })) }] })
+
+    expect(layout.widgets[0].widgets).toHaveLength(10)
+  })
+
+  it('the built-in HUDs are wide: horizontal with columns', () => {
+    for (const layout of Object.values(DEFAULT_LAYOUTS)) {
+      expect(layout.direction).toBe('horizontal')
+      expect(layout.widgets.some(widget => widget.type === 'column')).toBe(true)
+    }
   })
 
   it('knows the widget types of the default layouts', () => {
@@ -118,7 +162,7 @@ describe('layoutFields', () => {
   })
 
   it('finds the fields of widgets inside rows', () => {
-    const fields = layoutFields({ widgets: [{ type: 'row', widgets: [{ type: 'ring', field: 'oxygen' }, { type: 'chips', fields: ['a'] }] }, { type: 'contract' }] })
+    const fields = layoutFields({ widgets: [{ type: 'column', widgets: [{ type: 'row', widgets: [{ type: 'ring', field: 'oxygen' }, { type: 'chips', fields: ['a'] }] }] }, { type: 'contract' }] })
 
     expect(fields.sort()).toEqual(['a', 'oxygen'])
   })
@@ -137,7 +181,7 @@ describe('loadHudLayout', () => {
     exists.mockResolvedValue(true)
     readTextFile.mockResolvedValue(JSON.stringify({ preview: { widgets: [{ type: 'value', field: 'speed' }] } }))
 
-    expect(await loadHudLayout('preview')).toEqual({ widgets: [{ type: 'value', field: 'speed' }] })
+    expect(await loadHudLayout('preview')).toEqual({ direction: 'vertical', widgets: [{ type: 'value', field: 'speed' }] })
   })
 
   it('falls back to the default for a broken file or an unusable entry', async () => {
@@ -152,6 +196,6 @@ describe('loadHudLayout', () => {
   it('has an empty layout for a HUD that is not built yet', async () => {
     exists.mockResolvedValue(false)
 
-    expect(await loadHudLayout('flight')).toEqual({ widgets: [] })
+    expect(await loadHudLayout('flight')).toEqual({ direction: 'horizontal', widgets: [] })
   })
 })

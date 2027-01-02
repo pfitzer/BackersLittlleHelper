@@ -98,13 +98,12 @@ fn invalid_shortcuts_are_refused() {
 }
 
 #[test]
-fn the_on_foot_hud_opens_tall_and_the_others_with_the_default_size() {
+fn huds_open_wide_and_low() {
     let monitors = vec![monitor(0, 0, 1920, 1080)];
 
-    let onfoot = default_rect(&monitors, "onfoot");
-    let preview = default_rect(&monitors, "preview");
-
-    assert!(onfoot.height > onfoot.width);
-    assert_eq!((preview.width, preview.height), DEFAULT_SIZE);
+    for id in HUD_IDS {
+        let rect = default_rect(&monitors, id);
+        assert!(rect.width > rect.height * 2, "{id} is not wide and low: {}x{}", rect.width, rect.height);
+    }
     assert_eq!(default_size("unknown"), DEFAULT_SIZE);
 }

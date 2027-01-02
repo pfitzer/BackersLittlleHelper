@@ -162,6 +162,11 @@ data never warns).
 once per revision) and independent of the frame throttle; `pending` means a newer revision was
 announced and the text is still the previous one.
 
-The on-foot HUD (`onfoot`) opens as a tall window (380 x 700). EVA uses the same HUD: the catalog
+**HUDs are wide and low.** A layout has a `direction`: `horizontal` (widgets left to right, used by
+all built-in HUDs) or `vertical`; a `column` widget stacks widgets inside a horizontal layout (up to 10,
+may hold rows). The on-foot HUD opens as 1040 x 240, the other HUDs default to 640 x 230.
+
+The on-foot HUD (`onfoot`) has five columns: status (figure, oxygen, heart), needs (air warning,
+hunger, thirst), temperatures and radiation, position data, contract. EVA uses the same HUD: the catalog
 has no suit oxygen or fuel field, so there is nothing extra to emphasise; the oxygen ring is
 already prominent.

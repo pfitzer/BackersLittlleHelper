@@ -38,12 +38,12 @@ pub const EDIT_SHORTCUT: &str = "Ctrl+Shift+H";
 pub const HUD_IDS: [&str; 5] = ["preview", "flight", "mining", "salvage", "onfoot"];
 
 const LABEL_PREFIX: &str = "hud-";
-const DEFAULT_SIZE: (u32, u32) = (420, 240);
+const DEFAULT_SIZE: (u32, u32) = (640, 230);
 
-/// The size a HUD opens with when it has no saved one: the on-foot HUD is a tall column.
+/// The size a HUD opens with when it has no saved one. HUDs are wide and low.
 pub fn default_size(id: &str) -> (u32, u32) {
     match id {
-        "onfoot" => (380, 700),
+        "onfoot" => (1040, 240),
         _ => DEFAULT_SIZE,
     }
 }

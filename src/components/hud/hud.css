@@ -1,5 +1,12 @@
 /* HUD widgets: RSI-inspired look of the app (sharp corners, blue glow), own styling, no CIG artwork */
 .hud-widgets { display: flex; flex-direction: column; gap: 6px; }
+/* HUDs are wide and low: columns side by side */
+.hud-widgets.horizontal { flex-direction: row; align-items: flex-start; gap: 18px; }
+.hud-widgets.horizontal > * { flex: none; }
+.hud-column-widgets { display: flex; flex-direction: column; gap: 6px; min-width: 150px; }
+.hud-widgets.horizontal .hud-column-widgets { width: auto; min-width: 170px; }
+.hud-widgets.horizontal .hud-row-widgets > * { flex: 1 1 auto; }
+.hud-widgets.horizontal .hud-contract { border-top: none; border-left: 1px solid rgba(59, 130, 246, 0.35); padding: 0 0 0 12px; width: 190px; }
 .hud-w { font-family: monospace; color: #e2e8f0; font-size: 13px; }
 .hud-w-label { opacity: 0.7; text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; }
 

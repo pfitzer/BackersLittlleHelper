@@ -1,5 +1,8 @@
 <template>
-  <div v-if="widget.type === 'row'" class="hud-row-widgets" data-widget="row">
+  <div v-if="widget.type === 'column'" class="hud-column-widgets" data-widget="column">
+    <HudWidget v-for="(child, index) in widget.widgets" :key="index" :widget="child" :catalog="catalog" :fields="fields" :display="display" :contract="contract" />
+  </div>
+  <div v-else-if="widget.type === 'row'" class="hud-row-widgets" data-widget="row">
     <HudWidget v-for="(child, index) in widget.widgets" :key="index" :widget="child" :catalog="catalog" :fields="fields" :display="display" :contract="contract" />
   </div>
   <HudChips v-else-if="widget.type === 'chips'" :fields="widget.fields" :infos="catalog" :displays="display" />
