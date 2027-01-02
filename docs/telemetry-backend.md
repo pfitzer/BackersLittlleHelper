@@ -115,3 +115,28 @@ sends, so the text, unit, warning level and fill ratio are those of the SDK fiel
   (`sc-telemetry-mock`) is used by the Rust tests.
 - **Adding a HUD** (#244 to #247): add its id to `HUD_IDS` (`hud.rs`) and `AVAILABLE_HUDS`
   (`useHuds.js`), a default layout to `DEFAULT_LAYOUTS` and the name to `hud.names` in `i18n.js`.
+
+## Automatic HUD profiles (#242)
+
+The frontend decides which HUDs are visible (`src/utils/hudProfiles.js`, `useHudProfiles.js`); the
+backend only delivers the signals: `locomotion` and `operator_mode` from the field catalog and
+`game` (`{ state, menuOpen }`, not in the catalog) in every frame.
+
+| Signals | Profile |
+|---|---|
+| not connected, `game.state` not `IN_GAME`, pause menu open, no/unknown locomotion | none (all automatic HUDs hidden) |
+| `ON_FOOT`, `EVA` | `foot` |
+| `SEATED` + `MINING` | `mining` |
+| `SEATED` + `SALVAGE` | `salvage` |
+| `SEATED` + any other mode or none (flight, combat, turret, missile, scanning, quantum, refuel, inactive) | `flight` |
+
+- **Hysteresis:** a new profile takes over after it was detected for the delay (default 1.5 s,
+  0 to 5 s); going to "none" needs at most 1 s. A forced profile applies at once.
+- **Mapping** profile -> HUD windows is editable (default: `foot` -> `onfoot`, `flight` -> `flight`,
+  `mining` -> `mining`, `salvage` -> `salvage`); a HUD can be pinned to show in every profile.
+  Settings are saved in `hud-auto.json`.
+- Only HUDs that appear in a mapping or are pinned are managed; automatic mode only closes windows
+  it opened itself, and does not save them as "open on start". HUDs opened by hand stay.
+- **Harvesting** has no telemetry signal, so there is no profile for it (open question of the ticket).
+- Real values of the game (names of the enum states, behaviour when changing seats or zoning)
+  are not yet checked against a running game.

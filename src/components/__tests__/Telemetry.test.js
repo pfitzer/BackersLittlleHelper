@@ -17,6 +17,7 @@ import { listen } from '@tauri-apps/api/event'
 import { exists, readTextFile, writeTextFile, mkdir } from '@tauri-apps/plugin-fs'
 import { resetTelemetryState } from '../../composables/useTelemetry'
 import { resetHudState } from '../../composables/useHuds'
+import { resetProfileState } from '../../composables/useHudProfiles'
 import Telemetry from '../Telemetry.vue'
 
 const CFG_PATH = 'C:\\RSI\\StarCitizen\\LIVE\\USER.cfg'
@@ -39,6 +40,7 @@ describe('Telemetry view', () => {
     vi.clearAllMocks()
     resetTelemetryState()
     resetHudState()
+    resetProfileState()
     listeners = {}
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' })
     listen.mockImplementation(async (name, handler) => { listeners[name] = handler; return () => {} })
@@ -157,5 +159,19 @@ describe('Telemetry view', () => {
 
     expect(invoke).toHaveBeenCalledWith('set_edit_shortcut', { shortcut: 'Ctrl+Alt+F9' })
     expect(invoke).not.toHaveBeenCalledWith('set_edit_shortcut', { shortcut: 'K' })
+  })
+
+  it('switches automatic mode, forces a profile and edits the mapping', async () => {
+    const wrapper = await mountView({ prefs: { privacyAccepted: true } })
+
+    await wrapper.find('[data-control="auto"]').setValue(true)
+    await wrapper.find('[data-control="forced"]').setValue('mining')
+    await wrapper.find('[data-map="foot:preview"]').setValue(true)
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="profile"]').text()).toBeTruthy()
+    expect(wrapper.find('[data-control="auto"]').element.checked).toBe(true)
+    expect(wrapper.find('[data-control="forced"]').element.value).toBe('mining')
+    expect(wrapper.find('[data-map="foot:preview"]').element.checked).toBe(true)
   })
 })

@@ -21,7 +21,7 @@ use std::{
 
 use sc_field_catalog::{field, format, FieldDef, Kind, Limits, Surface, Value, FIELDS, NO_DATA};
 use sc_telemetry_client::{stream, ConnectionStatus, Dial, Passphrase, PASSPHRASE_HINT};
-use sc_telemetry_proto::v1::TelemetryStreamResponse;
+use sc_telemetry_proto::v1::{GameState, TelemetryStreamResponse};
 use serde::Serialize;
 use serde_json::{json, Value as Json};
 use tauri::{AppHandle, Emitter, State};
@@ -77,6 +77,29 @@ pub struct FramePayload {
     /// The same fields formatted by the SDK catalog, so the HUDs show what the Telemetry Viewer
     /// shows: text with unit, warning level and fill ratio.
     pub display: BTreeMap<String, Display>,
+    /// The game session: not part of the field catalog, but what decides whether HUDs are shown.
+    pub game: Option<GameInfo>,
+}
+
+/// Coarse game session state of a frame.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameInfo {
+    /// `FRONT_END` (menu), `LOADING`, `IN_GAME` or `UNSPECIFIED`.
+    pub state: &'static str,
+    /// The pause menu is open.
+    pub menu_open: bool,
+}
+
+fn game_info(frame: &TelemetryStreamResponse) -> Option<GameInfo> {
+    let game = frame.game.as_ref()?;
+    let state = match game.state() {
+        GameState::Unspecified => "UNSPECIFIED",
+        GameState::FrontEnd => "FRONT_END",
+        GameState::Loading => "LOADING",
+        GameState::InGame => "IN_GAME",
+    };
+    Some(GameInfo { state, menu_open: game.menu_open })
 }
 
 /// How one field is shown: catalog text, the limit level and (gauges) how full it is.
@@ -231,6 +254,7 @@ pub fn snapshot(frame: &TelemetryStreamResponse, field_ids: &[String]) -> FrameP
         sequence: frame.header.as_ref().map(|header| header.sequence),
         fields,
         display,
+        game: game_info(frame),
     }
 }
 

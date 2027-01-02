@@ -149,6 +149,59 @@
         </div>
       </div>
 
+      <!-- Automatic HUD profiles -->
+      <div class="card bg-base-300/50 backdrop-blur-md shadow-xl mb-6 border border-primary/20" data-section="profiles">
+        <div class="card-body">
+          <h3 class="card-title text-secondary mb-1">{{ $t('hud.auto.title') }}</h3>
+          <p class="text-sm opacity-70 mb-2">{{ $t('hud.auto.intro') }}</p>
+
+          <label class="flex items-center gap-2 mb-2">
+            <input type="checkbox" class="checkbox checkbox-sm" data-control="auto" :checked="profiles.settings.value.auto" @change="profiles.setAuto($event.target.checked)" />
+            {{ $t('hud.auto.enable') }}
+          </label>
+
+          <div class="flex flex-wrap items-center gap-4 text-sm mb-3">
+            <span>{{ $t('hud.auto.current') }}:
+              <span class="badge badge-info" data-testid="profile">{{ $t(`hud.profiles.${profiles.profile.value ?? 'none'}`) }}</span>
+            </span>
+            <label class="flex items-center gap-2">{{ $t('hud.auto.forced') }}
+              <select class="select select-sm select-bordered" data-control="forced" :value="profiles.settings.value.forced ?? ''" @change="profiles.setForced($event.target.value || null)">
+                <option value="">{{ $t('hud.auto.automatic') }}</option>
+                <option v-for="name in profileNames" :key="name" :value="name">{{ $t(`hud.profiles.${name}`) }}</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-2">{{ $t('hud.auto.dwell') }}
+              <input type="range" min="0" max="5000" step="250" class="range range-xs w-32" data-control="dwell" :value="profiles.settings.value.dwellMs" @input="profiles.setDwell(Number($event.target.value))" />
+              <span class="font-mono w-14">{{ (profiles.settings.value.dwellMs / 1000).toFixed(2) }} s</span>
+            </label>
+          </div>
+
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th>{{ $t('hud.auto.mapping') }}</th>
+                <th v-for="id in availableHuds" :key="id">{{ $t(`hud.names.${id}`) }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="name in profileNames" :key="name">
+                <td>{{ $t(`hud.profiles.${name}`) }}</td>
+                <td v-for="id in availableHuds" :key="id">
+                  <input type="checkbox" class="checkbox checkbox-sm" :data-map="`${name}:${id}`" :checked="(profiles.settings.value.mapping[name] ?? []).includes(id)" @change="profiles.setMapped(name, id, $event.target.checked)" />
+                </td>
+              </tr>
+              <tr>
+                <td>{{ $t('hud.auto.pinned') }}</td>
+                <td v-for="id in availableHuds" :key="id">
+                  <input type="checkbox" class="checkbox checkbox-sm" :data-pin="id" :checked="profiles.settings.value.pinned.includes(id)" @change="profiles.setPinned(id, $event.target.checked)" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="text-xs opacity-60 mt-2">{{ $t('hud.auto.note') }}</p>
+        </div>
+      </div>
+
       <!-- Live data -->
       <div v-if="connected" class="card bg-base-300/50 backdrop-blur-md shadow-xl mb-6 border border-primary/20" data-section="live">
         <div class="card-body">
@@ -173,6 +226,8 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTelemetry, isTelemetrySupported, PREVIEW_FIELDS } from '../composables/useTelemetry'
 import { useHuds, AVAILABLE_HUDS } from '../composables/useHuds'
+import { useHudProfiles } from '../composables/useHudProfiles'
+import { PROFILES } from '../utils/hudProfiles'
 
 defineEmits(['navigate-to'])
 
@@ -183,6 +238,8 @@ const {
 } = useTelemetry()
 
 const huds = useHuds()
+const profiles = useHudProfiles()
+const profileNames = PROFILES
 const availableHuds = AVAILABLE_HUDS
 
 function shortcutFromEvent(event) {
@@ -233,6 +290,7 @@ onMounted(async () => {
   if (!supported) return
   await init()
   await huds.init()
+  await profiles.init()
   await readGameConfig()
 })
 

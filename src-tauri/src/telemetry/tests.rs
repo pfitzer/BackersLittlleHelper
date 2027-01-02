@@ -326,3 +326,22 @@ fn a_missing_field_shows_a_dash_and_no_level() {
     assert_eq!(payload.display["health"], Display { text: "—".into(), level: None, ratio: None });
     assert!(!payload.display.contains_key("nope"));
 }
+
+#[test]
+fn the_payload_tells_the_game_session_state() {
+    use sc_telemetry_proto::v1::GameFrame;
+
+    assert_eq!(snapshot(&TelemetryStreamResponse::default(), &[]).game, None);
+
+    let with_game = |state: i32, menu_open: bool| TelemetryStreamResponse {
+        game: Some(GameFrame { state, menu_open, ..Default::default() }),
+        ..Default::default()
+    };
+    let frame = with_game(GameState::InGame as i32, true);
+    assert_eq!(snapshot(&frame, &[]).game, Some(GameInfo { state: "IN_GAME", menu_open: true }));
+
+    let frame = with_game(GameState::FrontEnd as i32, false);
+    assert_eq!(snapshot(&frame, &[]).game, Some(GameInfo { state: "FRONT_END", menu_open: false }));
+
+    assert_eq!(snapshot(&with_game(99, false), &[]).game.unwrap().state, "UNSPECIFIED");
+}

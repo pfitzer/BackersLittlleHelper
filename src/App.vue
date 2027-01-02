@@ -80,6 +80,7 @@ import UserCfg from './components/UserCfg.vue'
 import Telemetry from './components/Telemetry.vue'
 import { useTelemetry, isTelemetrySupported } from './composables/useTelemetry'
 import { useHuds } from './composables/useHuds'
+import { useHudProfiles } from './composables/useHudProfiles'
 import Commlink from "./components/Commlink.vue";
 
 const currentView = ref('home')
@@ -90,6 +91,7 @@ onMounted(() => {
   if (telemetryAvailable) {
     useTelemetry().autoConnect()
     useHuds().restore()
+    useHudProfiles().start()
   }
 })
 
