@@ -49,6 +49,16 @@ describe('mockFrame', () => {
     expect(missile).toContain('NOMINAL')
   })
 
+  it.each(['mining', 'salvage'])('covers every field of the %s layout', id => {
+    const fields = layoutFields(DEFAULT_LAYOUTS[id])
+    const frame = mockFrame(20, fields)
+
+    for (const field of fields) {
+      expect(frame.fields, field).toHaveProperty(field)
+      expect(frame.display[field].text, field).toEqual(expect.any(String))
+    }
+  })
+
   it('covers every field of the on-foot layout and delivers gauges in the backend shape', () => {
     const frame = mockFrame(5, layoutFields(DEFAULT_LAYOUTS.onfoot))
 

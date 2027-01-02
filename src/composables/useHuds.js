@@ -7,7 +7,7 @@ const LAYOUT_FILE = 'huds.json'
 const SAVE_DELAY_MS = 500
 
 /** HUDs the app offers. More are added as the HUD windows are built. */
-export const AVAILABLE_HUDS = ['preview', 'flight', 'onfoot']
+export const AVAILABLE_HUDS = ['preview', 'flight', 'mining', 'salvage', 'onfoot']
 
 export const EDIT_SHORTCUT = 'Ctrl+Shift+H'
 

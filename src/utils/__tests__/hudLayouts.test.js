@@ -123,7 +123,7 @@ describe('normalizeLayout', () => {
 
   it('only uses catalog fields that exist in the flight and on-foot HUD defaults', () => {
     const known = new Set(MOCK_CATALOG.map(entry => entry.id))
-    for (const id of ['flight', 'onfoot', 'preview']) {
+    for (const id of ['flight', 'mining', 'salvage', 'onfoot', 'preview']) {
       expect(normalizeLayout(DEFAULT_LAYOUTS[id], known)).toEqual(DEFAULT_LAYOUTS[id])
     }
   })
@@ -222,6 +222,6 @@ describe('loadHudLayout', () => {
   it('has an empty layout for a HUD that is not built yet', async () => {
     exists.mockResolvedValue(false)
 
-    expect(await loadHudLayout('mining')).toEqual({ direction: 'horizontal', widgets: [] })
+    expect(await loadHudLayout('unknown')).toEqual({ direction: 'horizontal', widgets: [] })
   })
 })

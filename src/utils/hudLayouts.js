@@ -92,6 +92,90 @@ const FLIGHT_LAYOUT = {
   ]
 }
 
+const POWER_LAMPS = ['pwr_plants', 'pwr_engines', 'pwr_weapons', 'pwr_coolers', 'pwr_shields', 'pwr_sensors', 'pwr_life_support']
+const ANNUNCIATOR_LAMPS = ['ann_pwr', 'ann_thr', 'ann_cool', 'ann_shld', 'ann_prox', 'ann_hit']
+
+// The telemetry has no rock, laser or cargo data: the mining HUD shows the ship and the way home
+const MINING_LAYOUT = {
+  direction: 'horizontal',
+  widgets: [
+    {
+      type: 'column',
+      widgets: [
+        { type: 'chips', fields: ['veh_name', 'operator_mode'] },
+        { type: 'value', field: 'location' },
+        { type: 'value', field: 'location_system' },
+        { type: 'row', widgets: [{ type: 'value', field: 'speed' }, { type: 'value', field: 'alt' }] }
+      ]
+    },
+    {
+      type: 'column',
+      widgets: [
+        { type: 'shield', fields: ['shield_front', 'shield_back', 'shield_left', 'shield_right'] },
+        { type: 'bar', field: 'hull' }
+      ]
+    },
+    {
+      type: 'column',
+      widgets: [
+        { type: 'bar', field: 'qt_fuel' },
+        { type: 'bar', field: 'h2_fuel' },
+        { type: 'row', widgets: [{ type: 'value', field: 'qt_eta' }, { type: 'value', field: 'qt_dist' }] },
+        { type: 'value', field: 'uec' }
+      ]
+    },
+    {
+      type: 'column',
+      widgets: [
+        { type: 'lamps', fields: POWER_LAMPS },
+        { type: 'lamps', fields: ANNUNCIATOR_LAMPS },
+        { type: 'warning', field: 'ann_hit', text: 'HIT' }
+      ]
+    },
+    { type: 'contract' }
+  ]
+}
+
+// Salvage: hull and proximity matter most, the ship is often close to wrecks
+const SALVAGE_LAYOUT = {
+  direction: 'horizontal',
+  widgets: [
+    {
+      type: 'column',
+      widgets: [
+        { type: 'chips', fields: ['veh_name', 'operator_mode'] },
+        { type: 'value', field: 'location' },
+        { type: 'row', widgets: [{ type: 'value', field: 'speed' }, { type: 'value', field: 'alt' }, { type: 'value', field: 'g_current' }] }
+      ]
+    },
+    {
+      type: 'column',
+      widgets: [
+        { type: 'bar', field: 'hull' },
+        { type: 'shield', fields: ['shield_front', 'shield_back', 'shield_left', 'shield_right'] }
+      ]
+    },
+    {
+      type: 'column',
+      widgets: [
+        { type: 'bar', field: 'h2_fuel' },
+        { type: 'bar', field: 'boost_reserves' },
+        { type: 'bar', field: 'qt_fuel' },
+        { type: 'lamps', fields: ['ifcs_coupled', 'ifcs_esp', 'ifcs_speed_limiter'] }
+      ]
+    },
+    {
+      type: 'column',
+      widgets: [
+        { type: 'lamps', fields: POWER_LAMPS },
+        { type: 'lamps', fields: ANNUNCIATOR_LAMPS },
+        { type: 'warning', field: 'ann_prox', text: 'PROXIMITY' }
+      ]
+    },
+    { type: 'contract' }
+  ]
+}
+
 const ONFOOT_LAYOUT = {
   direction: 'horizontal',
   widgets: [
@@ -186,6 +270,8 @@ const PREVIEW_LAYOUT = {
 
 export const DEFAULT_LAYOUTS = {
   flight: FLIGHT_LAYOUT,
+  mining: MINING_LAYOUT,
+  salvage: SALVAGE_LAYOUT,
   onfoot: ONFOOT_LAYOUT,
   preview: PREVIEW_LAYOUT
 }
