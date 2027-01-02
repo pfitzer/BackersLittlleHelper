@@ -213,6 +213,17 @@ const messages = {
         }
       }
     },
+    about: {
+      title: 'About',
+      version: 'Backers Little Helper {version}',
+      unofficial: 'This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.',
+      trademarks: 'Star Citizen, Squadron 42, Roberts Space Industries and Cloud Imperium are trademarks of Cloud Imperium Rights LLC.',
+      free: 'The app is free and stays free: no ads, sponsorship or paywalls. It is meant for Star Citizen only.',
+      privacy: 'Telemetry is read from the game on your PC only. It stays on your PC and is not sent anywhere or stored.',
+      contact: 'Support and privacy questions:',
+      licences: 'Licences and notices',
+      licenceSplit: 'The code of this app is under the MIT licence. The telemetry features use the Star Citizen SDK, which is licensed by RSI under its own terms (below). RSI materials are not sublicensed.'
+    },
     hud: {
       title: 'HUD overlays',
       intro: 'Transparent windows above your game that show live telemetry. They are click-through while you play.',
@@ -551,6 +562,17 @@ const messages = {
         }
       }
     },
+    about: {
+      title: 'Über',
+      version: 'Backers Little Helper {version}',
+      unofficial: 'Dieses Projekt ist inoffiziell und unabhängig. Es wird weder von Roberts Space Industries noch von Cloud Imperium Games unterstützt oder gebilligt.',
+      trademarks: 'Star Citizen, Squadron 42, Roberts Space Industries und Cloud Imperium sind Marken der Cloud Imperium Rights LLC.',
+      free: 'Die App ist kostenlos und bleibt es: keine Werbung, kein Sponsoring, keine Bezahlschranken. Sie ist nur für Star Citizen gedacht.',
+      privacy: 'Telemetrie wird nur vom Spiel auf deinem PC gelesen. Sie bleibt auf deinem PC und wird weder gesendet noch gespeichert.',
+      contact: 'Support und Datenschutzfragen:',
+      licences: 'Lizenzen und Hinweise',
+      licenceSplit: 'Der Code dieser App steht unter der MIT-Lizenz. Die Telemetrie-Funktionen nutzen das Star Citizen SDK, das RSI unter eigenen Bedingungen lizenziert (unten, im englischen Original). RSI-Materialien werden nicht unterlizenziert.'
+    },
     hud: {
       title: 'HUD-Overlays',
       intro: 'Transparente Fenster über deinem Spiel, die Live-Telemetrie anzeigen. Beim Spielen sind sie klick-durchlässig.',
@@ -888,6 +910,17 @@ const messages = {
           health: 'Santé'
         }
       }
+    },
+    about: {
+      title: 'À propos',
+      version: 'Backers Little Helper {version}',
+      unofficial: 'Ce projet est non officiel et indépendant. Il n\'est ni approuvé ni soutenu par Roberts Space Industries ou Cloud Imperium Games.',
+      trademarks: 'Star Citizen, Squadron 42, Roberts Space Industries et Cloud Imperium sont des marques de Cloud Imperium Rights LLC.',
+      free: 'L\'application est gratuite et le restera : pas de publicité, de parrainage ni de paiement. Elle est destinée uniquement à Star Citizen.',
+      privacy: 'La télémétrie est lue uniquement depuis le jeu sur votre PC. Elle reste sur votre PC et n\'est ni envoyée ni stockée.',
+      contact: 'Assistance et questions sur la confidentialité :',
+      licences: 'Licences et mentions',
+      licenceSplit: 'Le code de cette application est sous licence MIT. Les fonctions de télémétrie utilisent le SDK Star Citizen, concédé par RSI sous ses propres conditions (ci-dessous, en anglais). Les contenus de RSI ne sont pas sous-licenciés.'
     },
     hud: {
       title: 'Surcouches HUD',

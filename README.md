@@ -212,7 +212,27 @@ Settings are stored in the application data directory:
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) file for details
+The code of this project is under the MIT License, see [LICENSE](LICENSE).
+
+The telemetry features on Windows use the Star Citizen SDK crates from CIG, which are under the
+separate *Star Citizen Developer Terms and Licence*. It permits free, non-commercial tools for Star
+Citizen only. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and
+[licenses/starcitizen-sdk](licenses/starcitizen-sdk). Copies are also shown in the app under
+**Settings > About**.
+
+## Unofficial
+
+This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space
+Industries or Cloud Imperium Games. Star Citizen(R), Squadron 42(R), Roberts Space Industries(R)
+and Cloud Imperium(R) are trademarks of Cloud Imperium Rights LLC. The app is and stays free: no
+ads, sponsorship or paywalls.
+
+## Privacy
+
+The app reads the game's local telemetry service on your PC. The data stays on your PC and is
+neither sent anywhere nor stored. Details are shown before the first connection. The telemetry
+passphrase is read from your `USER.cfg` and not stored by the app. Support and privacy questions:
+info@mp-development.de
 
 ## Author
 

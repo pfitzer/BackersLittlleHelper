@@ -246,3 +246,34 @@ async fn connect_refuses_bad_input_before_touching_the_network() {
     assert!(telemetry.connect(sink, Some("127.0.0.1:2942".into()), Some("bäd".into())).is_err());
     assert!(telemetry.connection.lock().unwrap().is_none());
 }
+
+/// The SDK licence allows only actions the player starts deliberately. The app has no such
+/// feature, so no code may call the SDK's action trigger (a doc or line comment may name it).
+#[test]
+fn the_backend_never_triggers_game_actions() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut files = vec![dir.join("telemetry.rs"), dir.join("hud.rs"), dir.join("main.rs")];
+    for folder in ["telemetry", "hud"] {
+        // A folder may not exist (the HUD module is optional)
+        if let Ok(entries) = std::fs::read_dir(dir.join(folder)) {
+            files.extend(entries.map(|entry| entry.unwrap().path()));
+        }
+    }
+    for file in files.into_iter().filter(|f| f.extension().is_some_and(|e| e == "rs") && f.exists()) {
+        if file.file_name().is_some_and(|name| name == "tests.rs") {
+            continue;
+        }
+        let source = std::fs::read_to_string(&file).unwrap();
+        for (number, line) in source.lines().enumerate() {
+            let code = line.trim_start();
+            let lower = code.to_ascii_lowercase();
+            let is_comment = code.starts_with("//");
+            assert!(
+                is_comment || !(lower.contains("triggergameaction") || lower.contains("trigger_game_action")),
+                "{}:{} calls the SDK action trigger, which the licence does not allow without a player-started action",
+                file.display(),
+                number + 1
+            );
+        }
+    }
+}
