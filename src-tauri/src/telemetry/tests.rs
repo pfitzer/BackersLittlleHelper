@@ -345,3 +345,63 @@ fn the_payload_tells_the_game_session_state() {
 
     assert_eq!(snapshot(&with_game(99, false), &[]).game.unwrap().state, "UNSPECIFIED");
 }
+
+fn contract_frame(revision: u32, details: Option<sc_telemetry_proto::v1::ContractDetails>) -> TelemetryStreamResponse {
+    use sc_telemetry_proto::v1::{ActorContract, ActorFrame, ActorState};
+    TelemetryStreamResponse {
+        actor: Some(ActorFrame {
+            state: Some(ActorState { tracked_contract: Some(ActorContract { revision, details }), ..Default::default() }),
+            ..Default::default()
+        }),
+        ..Default::default()
+    }
+}
+
+fn details(title: &str) -> sc_telemetry_proto::v1::ContractDetails {
+    use sc_telemetry_proto::v1::{ContractDetails, ContractObjective};
+    ContractDetails {
+        title: title.into(),
+        giver_name: "Giver".into(),
+        current_objective: Some(ContractObjective { text: "Deliver 3/5 boxes".into() }),
+        objectives_completed: 1,
+        objectives_total: 2,
+        ends_at_unix_ms: Some(1_700_000_000_000),
+        ..Default::default()
+    }
+}
+
+#[test]
+fn no_tracked_contract_gives_none() {
+    let mut latch = ContractLatch::default();
+    latch.absorb(&TelemetryStreamResponse::default());
+
+    assert_eq!(contract_info(&latch), None);
+}
+
+#[test]
+fn contract_details_are_kept_until_the_next_revision_brings_new_ones() {
+    let mut latch = ContractLatch::default();
+
+    latch.absorb(&contract_frame(1, Some(details("Courier"))));
+    let info = contract_info(&latch).unwrap();
+    assert_eq!((info.revision, info.pending, info.title.as_str()), (1, false, "Courier"));
+    assert_eq!(info.objective.as_deref(), Some("Deliver 3/5 boxes"));
+    assert_eq!((info.completed, info.total, info.ends_at_ms), (1, 2, Some(1_700_000_000_000)));
+
+    // Later frames of the same revision carry no details: the text stays
+    latch.absorb(&contract_frame(1, None));
+    assert_eq!(contract_info(&latch).unwrap().title, "Courier");
+
+    // A new revision was announced, the details follow later: keep the old text, mark it pending
+    latch.absorb(&contract_frame(2, None));
+    let pending = contract_info(&latch).unwrap();
+    assert_eq!((pending.revision, pending.pending, pending.title.as_str()), (2, true, "Courier"));
+
+    latch.absorb(&contract_frame(2, Some(details("Bounty"))));
+    let fresh = contract_info(&latch).unwrap();
+    assert_eq!((fresh.pending, fresh.title.as_str()), (false, "Bounty"));
+
+    // Untracking clears it
+    latch.absorb(&TelemetryStreamResponse::default());
+    assert_eq!(contract_info(&latch), None);
+}

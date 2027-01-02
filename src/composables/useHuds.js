@@ -7,11 +7,11 @@ const LAYOUT_FILE = 'huds.json'
 const SAVE_DELAY_MS = 500
 
 /** HUDs the app offers. More are added as the HUD windows are built. */
-export const AVAILABLE_HUDS = ['preview']
+export const AVAILABLE_HUDS = ['preview', 'onfoot']
 
 export const EDIT_SHORTCUT = 'Ctrl+Shift+H'
 
-export const DEFAULT_STYLE = { scale: 1, opacity: 1 }
+export const DEFAULT_STYLE = { scale: 1, opacity: 1, frame: false, backdrop: 0 }
 
 // Shared state: the layout of every HUD (rect in physical pixels, scale, opacity, open on start)
 const layouts = ref({})
@@ -29,7 +29,12 @@ function layoutOf(id) {
 
 function styleOf(id) {
   const layout = layoutOf(id)
-  return { scale: layout.scale ?? DEFAULT_STYLE.scale, opacity: layout.opacity ?? DEFAULT_STYLE.opacity }
+  return {
+    scale: layout.scale ?? DEFAULT_STYLE.scale,
+    opacity: layout.opacity ?? DEFAULT_STYLE.opacity,
+    frame: layout.frame ?? DEFAULT_STYLE.frame,
+    backdrop: layout.backdrop ?? DEFAULT_STYLE.backdrop
+  }
 }
 
 async function loadLayouts() {
@@ -99,9 +104,9 @@ export function useHuds() {
   async function open(id, { remember = true } = {}) {
     error.value = ''
     const layout = layoutOf(id)
-    const { scale, opacity } = styleOf(id)
+    const { scale, opacity, frame, backdrop } = styleOf(id)
     try {
-      const rect = await invoke('open_hud', { request: { id, rect: layout.rect ?? null, scale, opacity } })
+      const rect = await invoke('open_hud', { request: { id, rect: layout.rect ?? null, scale, opacity, frame, backdrop } })
       // The backend may have moved the window back onto a monitor
       updateLayout(id, remember ? { rect, enabled: true } : { rect })
       openState.value = { ...openState.value, [id]: true }
@@ -122,11 +127,28 @@ export function useHuds() {
   }
 
   async function setStyle(id, patch) {
-    const style = { ...styleOf(id), ...patch }
+    const before = styleOf(id)
+    const style = { ...before, ...patch }
     updateLayout(id, style)
+    // The scale changes the whole HUD: the window grows and shrinks with its content
+    const rect = layoutOf(id).rect
+    if (rect && style.scale !== before.scale) {
+      const ratio = style.scale / before.scale
+      const resized = { ...rect, width: Math.round(rect.width * ratio), height: Math.round(rect.height * ratio) }
+      updateLayout(id, { rect: resized })
+      if (openState.value[id]) {
+        try {
+          const placed = await invoke('open_hud', { request: { id, rect: resized, scale: style.scale, opacity: style.opacity, frame: style.frame, backdrop: style.backdrop } })
+          if (placed) updateLayout(id, { rect: placed })
+        } catch (err) {
+          error.value = String(err)
+        }
+      }
+      return
+    }
     if (openState.value[id]) {
       try {
-        await invoke('set_hud_style', { id, scale: style.scale, opacity: style.opacity })
+        await invoke('set_hud_style', { id, scale: style.scale, opacity: style.opacity, frame: style.frame, backdrop: style.backdrop })
       } catch (err) {
         error.value = String(err)
       }

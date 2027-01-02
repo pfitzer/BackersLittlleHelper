@@ -20,7 +20,7 @@ use std::{
 };
 
 use sc_field_catalog::{field, format, FieldDef, Kind, Limits, Surface, Value, FIELDS, NO_DATA};
-use sc_telemetry_client::{stream, ConnectionStatus, Dial, Passphrase, PASSPHRASE_HINT};
+use sc_telemetry_client::{stream, ConnectionStatus, ContractLatch, Dial, Passphrase, PASSPHRASE_HINT};
 use sc_telemetry_proto::v1::{GameState, TelemetryStreamResponse};
 use serde::Serialize;
 use serde_json::{json, Value as Json};
@@ -79,6 +79,42 @@ pub struct FramePayload {
     pub display: BTreeMap<String, Display>,
     /// The game session: not part of the field catalog, but what decides whether HUDs are shown.
     pub game: Option<GameInfo>,
+    /// The tracked contract, kept between frames by the SDK (details arrive once per revision).
+    pub contract: Option<ContractInfo>,
+}
+
+/// The contract the player tracks, as the HUD shows it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContractInfo {
+    pub revision: u32,
+    /// The game announced a newer revision whose details have not arrived yet; the text is the
+    /// last one received (or empty).
+    pub pending: bool,
+    pub title: String,
+    pub giver: Option<String>,
+    pub objective: Option<String>,
+    pub completed: u32,
+    pub total: u32,
+    /// When the contract times out, UTC milliseconds; `None` without a time limit.
+    pub ends_at_ms: Option<i64>,
+}
+
+/// The tracked contract from the SDK latch, or `None` when the player tracks none or the details
+/// have not arrived yet.
+pub fn contract_info(latch: &ContractLatch) -> Option<ContractInfo> {
+    let contract = latch.current()?;
+    let details = contract.details.as_deref();
+    Some(ContractInfo {
+        revision: contract.revision,
+        pending: contract.pending(),
+        title: details.map(|d| d.title.clone()).unwrap_or_default(),
+        giver: details.map(|d| d.giver_name.clone()).filter(|name| !name.is_empty()),
+        objective: details.and_then(|d| d.current_objective.as_ref()).map(|o| o.text.clone()).filter(|text| !text.is_empty()),
+        completed: details.map_or(0, |d| d.objectives_completed),
+        total: details.map_or(0, |d| d.objectives_total),
+        ends_at_ms: details.and_then(|d| d.ends_at_unix_ms),
+    })
 }
 
 /// Coarse game session state of a frame.
@@ -255,6 +291,7 @@ pub fn snapshot(frame: &TelemetryStreamResponse, field_ids: &[String]) -> FrameP
         fields,
         display,
         game: game_info(frame),
+        contract: None,
     }
 }
 
@@ -409,6 +446,7 @@ impl Telemetry {
         let frame_forwarder = {
             let shared = Arc::clone(&self.shared);
             let mut frames = receivers.frames.clone();
+            let contract = receivers.contract.clone();
             tokio::spawn(async move {
                 loop {
                     let hz = shared.frame_hz.load(Ordering::Relaxed).clamp(1, MAX_FRAME_HZ);
@@ -423,7 +461,8 @@ impl Telemetry {
                         .borrow_and_update()
                         .as_ref()
                         .map(|frame| snapshot(frame, &ids));
-                    if let Some(payload) = payload {
+                    if let Some(mut payload) = payload {
+                        payload.contract = contract_info(&contract.borrow());
                         sink.frame(payload);
                     }
                 }
@@ -508,6 +547,7 @@ pub fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wr
         telemetry_set_frame_rate,
         crate::hud::open_hud,
         crate::hud::close_hud,
+        crate::hud::resize_hud,
         crate::hud::list_huds,
         crate::hud::set_hud_edit_mode,
         crate::hud::set_hud_style,

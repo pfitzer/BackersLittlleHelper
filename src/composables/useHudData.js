@@ -20,6 +20,7 @@ export function useHudData(owner, { mock = !isTauri() } = {}) {
   const catalog = ref({})
   const fields = ref({})
   const display = ref({})
+  const contract = ref(null)
   const connected = ref(false)
 
   const stops = []
@@ -32,6 +33,7 @@ export function useHudData(owner, { mock = !isTauri() } = {}) {
   function applyFrame(payload) {
     fields.value = payload.fields ?? {}
     display.value = payload.display ?? {}
+    contract.value = payload.contract ?? null
   }
 
   async function start(fieldIds) {
@@ -39,7 +41,7 @@ export function useHudData(owner, { mock = !isTauri() } = {}) {
     if (mock) {
       catalog.value = Object.fromEntries(MOCK_CATALOG.map(info => [info.id, info]))
       const began = Date.now()
-      const tick = () => applyFrame(mockFrame((Date.now() - began) / 1000, fieldIds))
+      const tick = () => applyFrame(mockFrame((Date.now() - began) / 1000, fieldIds, Date.now()))
       tick()
       connected.value = true
       timer = setInterval(tick, MOCK_INTERVAL_MS)
@@ -68,5 +70,5 @@ export function useHudData(owner, { mock = !isTauri() } = {}) {
     if (!mock) await invoke('telemetry_unsubscribe', { owner }).catch(() => {})
   }
 
-  return { catalog, fields, display, connected: computed(() => connected.value), infoOf, displayOf, rawOf, start, stop, dispose }
+  return { catalog, fields, display, contract, connected: computed(() => connected.value), infoOf, displayOf, rawOf, start, stop, dispose }
 }

@@ -79,6 +79,55 @@ describe('HudShell', () => {
     expect(wrapper.find('.hud-drag').exists()).toBe(true)
   })
 
+  it('shows no frame and no title by default, but both when the style asks for it', async () => {
+    const wrapper = await mountHud()
+
+    expect(wrapper.find('.hud-frame').classes()).toContain('frameless')
+    expect(wrapper.find('.hud-title').exists()).toBe(false)
+
+    listeners['hud://style']({ payload: { id: 'preview', scale: 1, opacity: 1, frame: true } })
+    await flushPromises()
+
+    expect(wrapper.find('.hud-frame').classes()).not.toContain('frameless')
+    expect(wrapper.find('.hud-title').exists()).toBe(true)
+  })
+
+  it('puts a dark box without border behind the widgets when a backdrop is set and there is no frame', async () => {
+    const wrapper = await mountHud('preview', { scale: 1, opacity: 1, frame: false, backdrop: 0.6, editMode: false })
+
+    expect(wrapper.find('.hud-panel').attributes('style')).toContain('rgba(0, 11, 17, 0.6)')
+
+    listeners['hud://style']({ payload: { id: 'preview', scale: 1, opacity: 1, frame: true, backdrop: 0.6 } })
+    await flushPromises()
+
+    expect(wrapper.find('.hud-panel').attributes('style') ?? '').not.toContain('rgba')
+  })
+
+  it('always shows the frame while editing, so the window area is visible', async () => {
+    const wrapper = await mountHud('preview', { scale: 1, opacity: 1, frame: false, editMode: true })
+
+    expect(wrapper.find('.hud-frame').classes()).not.toContain('frameless')
+    expect(wrapper.find('.hud-title').exists()).toBe(true)
+  })
+
+  it('asks for a bigger window when the content does not fit, and never for a smaller one', async () => {
+    const wrapper = await mountHud()
+    const panel = wrapper.find('.hud-panel').element
+    panel.getBoundingClientRect = () => ({ right: window.innerWidth + 200, bottom: 50 })
+    invoke.mockClear()
+
+    await wrapper.vm.fitToContent()
+
+    expect(invoke).toHaveBeenCalledWith('resize_hud', expect.objectContaining({ id: 'preview', width: expect.any(Number), height: window.innerHeight }))
+    const { width } = invoke.mock.calls.find(call => call[0] === 'resize_hud')[1]
+    expect(width).toBeGreaterThanOrEqual(window.innerWidth + 208)
+
+    invoke.mockClear()
+    panel.getBoundingClientRect = () => ({ right: 100, bottom: 50 })
+    await wrapper.vm.fitToContent()
+    expect(invoke).not.toHaveBeenCalledWith('resize_hud', expect.anything())
+  })
+
   it('only reacts to style updates for its own HUD', async () => {
     const wrapper = await mountHud()
 
@@ -86,7 +135,7 @@ describe('HudShell', () => {
     listeners['hud://style']({ payload: { id: 'preview', scale: 1.5, opacity: 0.7 } })
     await flushPromises()
 
-    expect(wrapper.vm.style).toEqual({ scale: 1.5, opacity: 0.7 })
+    expect(wrapper.vm.style).toEqual({ scale: 1.5, opacity: 0.7, frame: false, backdrop: 0 })
   })
 
   it('shows the catalog text and the level from the frames', async () => {

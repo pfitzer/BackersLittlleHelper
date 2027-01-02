@@ -140,3 +140,33 @@ backend only delivers the signals: `locomotion` and `operator_mode` from the fie
 - **Harvesting** has no telemetry signal, so there is no profile for it (open question of the ticket).
 - Real values of the game (names of the enum states, behaviour when changing seats or zoning)
   are not yet checked against a running game.
+
+## Graphic widgets and the on-foot HUD (#247)
+
+Own SVG graphics (no CIG artwork), all driven by the catalog text, level and ratio:
+
+| Widget | Shows |
+|---|---|
+| `ring` | round gauge with the text in the middle |
+| `body` | figure filled from the feet up by the ratio (health), coloured by warning level |
+| `pulse` | heart line, one sweep per heartbeat (0.3 to 2 s), still without a heart rate |
+| `thermo` | thermometer with the catalog `low`/`high` limits as coloured bands and a marker (optional `min`/`max`) |
+| `contract` | tracked contract: title, giver, current objective, progress, time left |
+| `row` | up to 4 widgets side by side |
+
+`warning` has an `invert` option (warns when the value is `false`, used for "not breathable"; missing
+data never warns).
+
+**Contract:** frames carry `contract` (`revision`, `pending`, `title`, `giver`, `objective`,
+`completed`, `total`, `endsAtMs`). The SDK latch keeps the details between frames (they are sent
+once per revision) and independent of the frame throttle; `pending` means a newer revision was
+announced and the text is still the previous one.
+
+**HUDs are wide and low.** A layout has a `direction`: `horizontal` (widgets left to right, used by
+all built-in HUDs) or `vertical`; a `column` widget stacks widgets inside a horizontal layout (up to 10,
+may hold rows). The on-foot HUD opens as 1040 x 240, the other HUDs default to 640 x 230.
+
+The on-foot HUD (`onfoot`) has five columns: status (figure, oxygen, heart), needs (air warning,
+hunger, thirst), temperatures and radiation, position data, contract. EVA uses the same HUD: the catalog
+has no suit oxygen or fuel field, so there is nothing extra to emphasise; the oxygen ring is
+already prominent.

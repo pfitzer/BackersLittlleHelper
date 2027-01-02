@@ -1,13 +1,13 @@
 <template>
-  <div class="hud-frame" :class="{ editing: editMode }" :data-hud="hudId">
+  <div class="hud-frame" :class="{ editing: editMode, frameless: !showFrame }" :data-hud="hudId">
     <div v-if="editMode" class="hud-drag" data-tauri-drag-region>
       <span data-tauri-drag-region>{{ $t('hud.editHint') }}</span>
     </div>
 
     <div class="hud-content" :style="contentStyle">
-      <div class="hud-panel" :data-hud="hudId">
-        <div class="hud-title">{{ $t(`hud.names.${hudId}`) }}</div>
-        <HudRenderer v-if="layout.widgets.length" :layout="layout" :catalog="data.catalog.value" :fields="data.fields.value" :display="data.display.value" />
+      <div ref="panel" class="hud-panel" :data-hud="hudId" :style="panelStyle">
+        <div v-if="showFrame" class="hud-title">{{ $t(`hud.names.${hudId}`) }}</div>
+        <HudRenderer v-if="layout.widgets.length" :layout="layout" :catalog="data.catalog.value" :fields="data.fields.value" :display="data.display.value" :contract="data.contract.value" />
         <div v-else class="hud-row" data-testid="not-available">{{ $t('hud.notAvailable') }}</div>
         <div v-if="layout.widgets.length && !data.connected.value" class="hud-row hud-offline" data-testid="offline">{{ $t('hud.noConnection') }}</div>
       </div>
@@ -16,7 +16,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import HudRenderer from './hud/HudRenderer.vue'
@@ -29,11 +29,19 @@ const props = defineProps({
   mock: { type: Boolean, default: undefined }
 })
 
+const panel = ref(null)
 const editMode = ref(false)
-const style = ref({ scale: 1, opacity: 1 })
+const style = ref({ scale: 1, opacity: 1, frame: false, backdrop: 0 })
+// The frame is always shown while editing, so the player sees the area of the window
+const showFrame = computed(() => style.value.frame || editMode.value)
 const layout = ref({ widgets: [] })
 const data = useHudData(`hud-${props.hudId}`, props.mock === undefined ? {} : { mock: props.mock })
 const unlisten = []
+
+// A dark box without border behind the widgets (only when the frame is off)
+const panelStyle = computed(() => (showFrame.value || !style.value.backdrop
+  ? {}
+  : { background: `rgba(0, 11, 17, ${style.value.backdrop})`, padding: '6px 10px' }))
 
 // Scaling shrinks/grows the content inside the window, so the window size stays what the player set
 const contentStyle = computed(() => ({
@@ -44,15 +52,38 @@ const contentStyle = computed(() => ({
   opacity: style.value.opacity
 }))
 
+// The window must be big enough for the content (a saved size from an older layout can be too small).
+// It only ever grows here: the player can make it bigger, and the scale setting resizes it too.
+const WINDOW_MARGIN = 8
+async function fitToContent() {
+  const element = panel.value
+  if (!element) return
+  const rect = element.getBoundingClientRect()
+  const needWidth = rect.right + WINDOW_MARGIN
+  const needHeight = rect.bottom + WINDOW_MARGIN
+  if (needWidth <= window.innerWidth + 1 && needHeight <= window.innerHeight + 1) return
+  const ratio = window.devicePixelRatio || 1
+  try {
+    await invoke('resize_hud', {
+      id: props.hudId,
+      width: Math.ceil(Math.max(needWidth, window.innerWidth) * ratio),
+      height: Math.ceil(Math.max(needHeight, window.innerHeight) * ratio)
+    })
+  } catch (error) {
+    console.error('Error resizing HUD:', error)
+  }
+}
+let observer = null
+
 onMounted(async () => {
   try {
     const state = await invoke('hud_state', { id: props.hudId })
-    style.value = { scale: state.scale, opacity: state.opacity }
+    style.value = { scale: state.scale, opacity: state.opacity, frame: !!state.frame, backdrop: state.backdrop ?? 0 }
     editMode.value = state.editMode
     unlisten.push(
       await listen('hud://edit-mode', event => { editMode.value = !!event.payload.enabled }),
       await listen('hud://style', event => {
-        if (event.payload.id === props.hudId) style.value = { scale: event.payload.scale, opacity: event.payload.opacity }
+        if (event.payload.id === props.hudId) style.value = { scale: event.payload.scale, opacity: event.payload.opacity, frame: !!event.payload.frame, backdrop: event.payload.backdrop ?? 0 }
       })
     )
   } catch (error) {
@@ -64,14 +95,21 @@ onMounted(async () => {
   } catch (error) {
     console.error('Error starting HUD data:', error)
   }
+  await nextTick()
+  fitToContent()
+  if (typeof window.ResizeObserver !== 'undefined' && panel.value) {
+    observer = new window.ResizeObserver(() => fitToContent())
+    observer.observe(panel.value)
+  }
 })
 
 onBeforeUnmount(() => {
+  observer?.disconnect()
   unlisten.forEach(stop => stop())
   data.dispose()
 })
 
-defineExpose({ editMode, style, layout, data })
+defineExpose({ editMode, style, layout, data, showFrame, fitToContent })
 </script>
 
 <style scoped>
@@ -100,10 +138,20 @@ defineExpose({ editMode, style, layout, data })
 }
 .hud-content { position: absolute; top: 0; left: 0; }
 .hud-panel {
+  /* as wide as the widgets: the border and the backdrop must never end in the middle of them */
+  width: max-content;
   margin: 28px 8px 8px;
   padding: 8px 12px;
   background: rgba(0, 11, 17, 0.6);
   border: 1px solid rgba(59, 130, 246, 0.5);
+}
+.hud-frame.frameless:not(.editing) .hud-panel {
+  background: transparent;
+  border-color: transparent;
+  padding: 0;
+  margin: 8px;
+  /* no box behind the widgets any more: keep them readable over the game */
+  text-shadow: 0 0 3px #000, 0 0 6px rgba(0, 0, 0, 0.9);
 }
 .hud-title { color: #3b82f6; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px; }
 .hud-row { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; }

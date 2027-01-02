@@ -238,6 +238,8 @@ const messages = {
       reset: 'Reset position',
       scale: 'Size',
       opacity: 'Opacity',
+      frame: 'Frame and title',
+      backdrop: 'Dark background',
       editHint: 'Drag to move, drag the edges to resize',
       notAvailable: 'Not available yet.',
       auto: {
@@ -259,6 +261,8 @@ const messages = {
         salvage: 'Salvage',
         none: 'None'
       },
+      contract: 'Contract',
+      noContract: 'No tracked contract',
       noConnection: 'Waiting for the game …',
       names: {
         preview: 'Preview',
@@ -607,6 +611,8 @@ const messages = {
       reset: 'Position zurücksetzen',
       scale: 'Größe',
       opacity: 'Deckkraft',
+      frame: 'Rahmen und Titel',
+      backdrop: 'Dunkler Hintergrund',
       editHint: 'Ziehen zum Verschieben, an den Rändern ziehen zum Skalieren',
       notAvailable: 'Noch nicht verfügbar.',
       auto: {
@@ -628,6 +634,8 @@ const messages = {
         salvage: 'Bergung',
         none: 'Keines'
       },
+      contract: 'Vertrag',
+      noContract: 'Kein verfolgter Vertrag',
       noConnection: 'Warte auf das Spiel …',
       names: {
         preview: 'Vorschau',
@@ -976,6 +984,8 @@ const messages = {
       reset: 'Réinitialiser la position',
       scale: 'Taille',
       opacity: 'Opacité',
+      frame: 'Cadre et titre',
+      backdrop: 'Fond sombre',
       editHint: 'Glisser pour déplacer, tirer sur les bords pour redimensionner',
       notAvailable: 'Pas encore disponible.',
       auto: {
@@ -997,6 +1007,8 @@ const messages = {
         salvage: 'Récupération',
         none: 'Aucun'
       },
+      contract: 'Contrat',
+      noContract: 'Aucun contrat suivi',
       noConnection: 'En attente du jeu …',
       names: {
         preview: 'Aperçu',

@@ -38,7 +38,15 @@ pub const EDIT_SHORTCUT: &str = "Ctrl+Shift+H";
 pub const HUD_IDS: [&str; 5] = ["preview", "flight", "mining", "salvage", "onfoot"];
 
 const LABEL_PREFIX: &str = "hud-";
-const DEFAULT_SIZE: (u32, u32) = (420, 240);
+const DEFAULT_SIZE: (u32, u32) = (640, 230);
+
+/// The size a HUD opens with when it has no saved one. HUDs are wide and low.
+pub fn default_size(id: &str) -> (u32, u32) {
+    match id {
+        "onfoot" => (1040, 240),
+        _ => DEFAULT_SIZE,
+    }
+}
 const MIN_SIZE: (u32, u32) = (120, 60);
 const DEFAULT_OFFSET: i32 = 40;
 
@@ -56,11 +64,15 @@ pub struct Rect {
 pub struct Style {
     pub scale: f64,
     pub opacity: f64,
+    /// Draw the border, the background box and the title. Off by default: the overlay is just the widgets.
+    pub frame: bool,
+    /// Darkness of a borderless box behind the widgets when there is no frame: 0 (none) to 0.9.
+    pub backdrop: f64,
 }
 
 impl Default for Style {
     fn default() -> Self {
-        Self { scale: 1.0, opacity: 1.0 }
+        Self { scale: 1.0, opacity: 1.0, frame: false, backdrop: 0.0 }
     }
 }
 
@@ -70,6 +82,8 @@ pub struct OpenRequest {
     pub rect: Option<Rect>,
     pub scale: Option<f64>,
     pub opacity: Option<f64>,
+    pub frame: Option<bool>,
+    pub backdrop: Option<f64>,
 }
 
 #[derive(Debug, Serialize)]
@@ -83,6 +97,8 @@ pub struct HudInfo {
 pub struct HudState {
     pub scale: f64,
     pub opacity: f64,
+    pub frame: bool,
+    pub backdrop: f64,
     pub edit_mode: bool,
 }
 
@@ -98,12 +114,17 @@ pub fn is_valid_id(id: &str) -> bool {
     HUD_IDS.contains(&id)
 }
 
-/// Keeps scale and opacity in a range where a HUD stays usable.
+/// Keeps scale and opacity in a range where a HUD stays usable (frame and backdrop stay off, callers set them).
+/// `backdrop` is clamped to 0..0.9.
+pub fn clamp_backdrop(value: f64) -> f64 {
+    if value.is_finite() { value.clamp(0.0, 0.9) } else { 0.0 }
+}
+
 pub fn clamp_style(scale: f64, opacity: f64) -> Style {
     let fix = |value: f64, min: f64, max: f64, default: f64| {
         if value.is_finite() { value.clamp(min, max) } else { default }
     };
-    Style { scale: fix(scale, 0.5, 3.0, 1.0), opacity: fix(opacity, 0.2, 1.0, 1.0) }
+    Style { scale: fix(scale, 0.5, 3.0, 1.0), opacity: fix(opacity, 0.2, 1.0, 1.0), frame: false, backdrop: 0.0 }
 }
 
 fn contains_point(monitor: &Rect, x: i64, y: i64) -> bool {
@@ -121,25 +142,26 @@ pub fn is_on_screen(rect: &Rect, monitors: &[Rect]) -> bool {
 }
 
 /// Where a HUD opens when it has no (valid) saved position: the top left of the first monitor.
-pub fn default_rect(monitors: &[Rect]) -> Rect {
+pub fn default_rect(monitors: &[Rect], id: &str) -> Rect {
+    let size = default_size(id);
     let origin = monitors.first().map_or((0, 0), |m| (m.x, m.y));
     Rect {
         x: origin.0 + DEFAULT_OFFSET,
         y: origin.1 + DEFAULT_OFFSET,
-        width: DEFAULT_SIZE.0,
-        height: DEFAULT_SIZE.1,
+        width: size.0,
+        height: size.1,
     }
 }
 
 /// The saved rectangle if it is on a monitor, otherwise the default. Sizes are kept usable.
-pub fn resolve_rect(saved: Option<Rect>, monitors: &[Rect]) -> Rect {
+pub fn resolve_rect(saved: Option<Rect>, monitors: &[Rect], id: &str) -> Rect {
     match saved {
         Some(rect) if is_on_screen(&rect, monitors) => Rect {
             width: rect.width.max(MIN_SIZE.0),
             height: rect.height.max(MIN_SIZE.1),
             ..rect
         },
-        _ => default_rect(monitors),
+        _ => default_rect(monitors, id),
     }
 }
 
@@ -192,10 +214,10 @@ pub async fn open_hud(app: AppHandle, huds: State<'_, Huds>, request: OpenReques
         return Err(format!("unknown HUD `{}`", request.id));
     }
     let label = label(&request.id);
-    let style = clamp_style(request.scale.unwrap_or(1.0), request.opacity.unwrap_or(1.0));
+    let style = Style { frame: request.frame.unwrap_or(false), backdrop: clamp_backdrop(request.backdrop.unwrap_or(0.0)), ..clamp_style(request.scale.unwrap_or(1.0), request.opacity.unwrap_or(1.0)) };
     huds.styles.lock().unwrap().insert(request.id.clone(), style);
 
-    let rect = resolve_rect(request.rect, &monitor_rects(&app));
+    let rect = resolve_rect(request.rect, &monitor_rects(&app), &request.id);
 
     if let Some(window) = app.get_webview_window(&label) {
         // Already open: just move it to the requested place and refresh the style.
@@ -222,7 +244,7 @@ pub async fn open_hud(app: AppHandle, huds: State<'_, Huds>, request: OpenReques
         window.show().map_err(|error| error.to_string())?;
     }
 
-    let _ = app.emit(STYLE_EVENT, serde_json::json!({ "id": request.id, "scale": style.scale, "opacity": style.opacity }));
+    let _ = app.emit(STYLE_EVENT, serde_json::json!({ "id": request.id, "scale": style.scale, "opacity": style.opacity, "frame": style.frame, "backdrop": style.backdrop }));
     Ok(rect)
 }
 
@@ -235,6 +257,24 @@ pub fn close_hud(app: AppHandle, id: String) -> Result<(), String> {
         window.close().map_err(|error| error.to_string())?;
     }
     Ok(())
+}
+
+/// A HUD page asks for a bigger window when its content does not fit (it never shrinks the window).
+#[tauri::command]
+pub fn resize_hud(app: AppHandle, id: String, width: u32, height: u32) -> Result<(), String> {
+    if !is_valid_id(&id) {
+        return Err(format!("unknown HUD `{id}`"));
+    }
+    if let Some(window) = app.get_webview_window(&label(&id)) {
+        let (width, height) = clamp_window_size(width, height);
+        window.set_size(PhysicalSize::new(width, height)).map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+/// Keeps a requested window size in a range that makes sense for a HUD.
+pub fn clamp_window_size(width: u32, height: u32) -> (u32, u32) {
+    (width.clamp(100, 4000), height.clamp(60, 2000))
 }
 
 #[tauri::command]
@@ -251,13 +291,13 @@ pub fn set_hud_edit_mode(app: AppHandle, huds: State<'_, Huds>, enabled: bool) {
 }
 
 #[tauri::command]
-pub fn set_hud_style(app: AppHandle, huds: State<'_, Huds>, id: String, scale: f64, opacity: f64) -> Result<(), String> {
+pub fn set_hud_style(app: AppHandle, huds: State<'_, Huds>, id: String, scale: f64, opacity: f64, frame: Option<bool>, backdrop: Option<f64>) -> Result<(), String> {
     if !is_valid_id(&id) {
         return Err(format!("unknown HUD `{id}`"));
     }
-    let style = clamp_style(scale, opacity);
+    let style = Style { frame: frame.unwrap_or(false), backdrop: clamp_backdrop(backdrop.unwrap_or(0.0)), ..clamp_style(scale, opacity) };
     huds.styles.lock().unwrap().insert(id.clone(), style);
-    let _ = app.emit(STYLE_EVENT, serde_json::json!({ "id": id, "scale": style.scale, "opacity": style.opacity }));
+    let _ = app.emit(STYLE_EVENT, serde_json::json!({ "id": id, "scale": style.scale, "opacity": style.opacity, "frame": style.frame, "backdrop": style.backdrop }));
     Ok(())
 }
 
@@ -265,7 +305,7 @@ pub fn set_hud_style(app: AppHandle, huds: State<'_, Huds>, id: String, scale: f
 #[tauri::command]
 pub fn hud_state(huds: State<'_, Huds>, id: String) -> HudState {
     let style = huds.styles.lock().unwrap().get(&id).copied().unwrap_or_default();
-    HudState { scale: style.scale, opacity: style.opacity, edit_mode: huds.edit_mode.load(Ordering::Relaxed) }
+    HudState { scale: style.scale, opacity: style.opacity, frame: style.frame, backdrop: style.backdrop, edit_mode: huds.edit_mode.load(Ordering::Relaxed) }
 }
 
 /// Reports moves and resizes of HUD windows (the frontend saves them) and closed windows.
