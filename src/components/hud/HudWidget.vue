@@ -14,6 +14,8 @@
   <HudThermo v-else-if="widget.type === 'thermo'" :field="widget.field" :info="catalog[widget.field]" :display="display[widget.field]" :raw="fields[widget.field]" :min="widget.min ?? null" :max="widget.max ?? null" />
   <HudWarning v-else-if="widget.type === 'warning'" :field="widget.field" :info="catalog[widget.field]" :raw="fields[widget.field]" :text="widget.text ?? null" :invert="widget.invert === true" />
   <HudCompass v-else-if="widget.type === 'compass'" :field="widget.field" :info="catalog[widget.field]" :display="display[widget.field]" :raw="fields[widget.field]" />
+  <HudLamps v-else-if="widget.type === 'lamps'" :fields="widget.fields" :infos="catalog" :raws="fields" />
+  <HudShield v-else-if="widget.type === 'shield'" :fields="widget.fields" :displays="display" />
   <HudLog v-else-if="widget.type === 'log'" :field="widget.field" :info="catalog[widget.field]" :display="display[widget.field]" :max="widget.max ?? 5" />
   <HudContract v-else-if="widget.type === 'contract'" :contract="contract" />
 </template>
@@ -33,6 +35,8 @@ import HudWarning from './HudWarning.vue'
 import HudCompass from './HudCompass.vue'
 import HudChips from './HudChips.vue'
 import HudLog from './HudLog.vue'
+import HudLamps from './HudLamps.vue'
+import HudShield from './HudShield.vue'
 import HudContract from './HudContract.vue'
 
 defineProps({

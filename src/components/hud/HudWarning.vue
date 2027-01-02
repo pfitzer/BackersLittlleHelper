@@ -6,6 +6,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { isMajorAnnunciator } from '../../utils/hudLamps'
 
 const props = defineProps({
   field: { type: String, required: true },
@@ -22,6 +23,8 @@ const active = computed(() => {
   const raw = props.raw
   if (props.invert) return raw === false
   if (raw === true) return true
+  // an annunciator reporting a major issue
+  if (isMajorAnnunciator(raw)) return true
   if (raw && typeof raw === 'object' && 'active' in raw) return !!raw.enabled && !!raw.active
   return false
 })

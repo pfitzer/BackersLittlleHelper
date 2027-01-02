@@ -263,6 +263,7 @@ const messages = {
       },
       contract: 'Contract',
       noContract: 'No tracked contract',
+      shields: 'Shields',
       noConnection: 'Waiting for the game …',
       names: {
         preview: 'Preview',
@@ -636,6 +637,7 @@ const messages = {
       },
       contract: 'Vertrag',
       noContract: 'Kein verfolgter Vertrag',
+      shields: 'Schilde',
       noConnection: 'Warte auf das Spiel …',
       names: {
         preview: 'Vorschau',
@@ -1009,6 +1011,7 @@ const messages = {
       },
       contract: 'Contrat',
       noContract: 'Aucun contrat suivi',
+      shields: 'Boucliers',
       noConnection: 'En attente du jeu …',
       names: {
         preview: 'Aperçu',

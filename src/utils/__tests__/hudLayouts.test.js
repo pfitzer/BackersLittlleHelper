@@ -8,6 +8,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
 
 import { exists, readTextFile } from '@tauri-apps/plugin-fs'
 import { normalizeLayout, layoutFields, loadHudLayout, DEFAULT_LAYOUTS, WIDGET_TYPES } from '../hudLayouts'
+import { MOCK_CATALOG } from '../telemetryMock'
 
 describe('normalizeLayout', () => {
   it('keeps valid widgets in order', () => {
@@ -100,6 +101,31 @@ describe('normalizeLayout', () => {
     const layout = normalizeLayout({ widgets: [{ type: 'row', widgets: [{ type: 'ring', field: 'nope' }, { type: 'ring', field: 'oxygen' }] }] }, new Set(['oxygen']))
 
     expect(layout).toEqual({ direction: 'vertical', widgets: [{ type: 'row', widgets: [{ type: 'ring', field: 'oxygen' }] }] })
+  })
+
+  it('supports lamps like chips and shields only with all four faces', () => {
+    const layout = normalizeLayout({
+      widgets: [
+        { type: 'lamps', fields: ['a', 'nope', 'b'] },
+        { type: 'lamps', fields: [] },
+        { type: 'shield', fields: ['f', 'b', 'l', 'r'] },
+        { type: 'shield', fields: ['f', 'b', 'l'] },
+        { type: 'shield', fields: ['f', 'b', 'l', 'nope'] }
+      ]
+    }, new Set(['a', 'b', 'f', 'l', 'r']))
+
+    expect(layout.widgets).toEqual([
+      { type: 'lamps', fields: ['a', 'b'] },
+      { type: 'shield', fields: ['f', 'b', 'l', 'r'] }
+    ])
+    expect(layoutFields(layout).sort()).toEqual(['a', 'b', 'f', 'l', 'r'])
+  })
+
+  it('only uses catalog fields that exist in the flight and on-foot HUD defaults', () => {
+    const known = new Set(MOCK_CATALOG.map(entry => entry.id))
+    for (const id of ['flight', 'onfoot', 'preview']) {
+      expect(normalizeLayout(DEFAULT_LAYOUTS[id], known)).toEqual(DEFAULT_LAYOUTS[id])
+    }
   })
 
   it('keeps a valid direction and falls back to vertical for a missing or wrong one', () => {
@@ -196,6 +222,6 @@ describe('loadHudLayout', () => {
   it('has an empty layout for a HUD that is not built yet', async () => {
     exists.mockResolvedValue(false)
 
-    expect(await loadHudLayout('flight')).toEqual({ direction: 'horizontal', widgets: [] })
+    expect(await loadHudLayout('mining')).toEqual({ direction: 'horizontal', widgets: [] })
   })
 })
