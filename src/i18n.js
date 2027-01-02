@@ -9,7 +9,8 @@ const messages = {
       commlink: 'Comm-Link',
       settings: 'Settings',
       tools: 'Tools',
-      userCfg: 'USER.cfg'
+      userCfg: 'USER.cfg',
+      telemetry: 'Telemetry'
     },
     common: {
       loading: 'Loading...',
@@ -151,6 +152,67 @@ const messages = {
         }
       }
     },
+    telemetry: {
+      title: 'Telemetry',
+      intro: 'Connects to the live data of your running game. It is the basis for the HUD overlays.',
+      unsupported: 'Telemetry is only available on Windows.',
+      privacy: {
+        title: 'Before you start: your data',
+        reads: 'Backers Little Helper reads live data from your own game client through the local telemetry service of Star Citizen, for example vehicle state, flight instruments and the vitals of your character.',
+        stays: 'The data stays on your computer. The connection is local only, nothing is transferred, stored or tracked.',
+        readOnly: 'The app only reads telemetry. It never triggers game actions.',
+        contact: 'Support and privacy questions:',
+        accept: 'I understand, continue'
+      },
+      onboarding: {
+        title: 'Set up the connection',
+        stepEnable: 'Turn on the telemetry service in the game: Options > Comms, FOIP, VR & Head Tracking > Game Telemetry = Yes.',
+        stepPassphrase: 'Copy the passphrase with the Game Telemetry Passphrase button in the same menu.',
+        stepConnect: 'Paste the passphrase below and connect. Start the game first and load into the universe.',
+        userCfgHint: 'Easier: enable telemetry and generate a passphrase in the USER.cfg editor. The app reads the passphrase from your USER.cfg and fills it in for you.',
+        openUserCfg: 'Open USER.cfg editor'
+      },
+      connection: {
+        title: 'Connection',
+        address: 'Address',
+        addressHint: 'Only local addresses are allowed.',
+        passphrase: 'Passphrase',
+        passphraseFromCfg: 'Read from your USER.cfg. The app does not store the passphrase itself.',
+        passphraseHint: 'Not found in your USER.cfg. Paste the passphrase from the game. The app does not store it.',
+        show: 'Show',
+        hide: 'Hide',
+        autoConnect: 'Connect automatically when the app starts',
+        connect: 'Connect',
+        disconnect: 'Disconnect'
+      },
+      states: {
+        disconnected: 'Disconnected',
+        connecting: 'Connecting',
+        connected: 'Connected',
+        stale: 'No data',
+        rejected: 'Passphrase refused'
+      },
+      warnings: {
+        external: 'Warning: your USER.cfg allows external access to the telemetry service. The connection is not encrypted, so devices in your network can read your telemetry and the passphrase.',
+        notEnabled: 'Telemetry is not enabled in your USER.cfg. Ignore this if you turned it on in the game options.'
+      },
+      errors: {
+        rejected: 'The game refused the passphrase. Copy the current one from the game options (it changes when you regenerate it).',
+        unreachable: 'Could not reach the game. Is it running, and is Game Telemetry turned on?'
+      },
+      live: {
+        title: 'Live data',
+        waiting: 'Waiting for the first frame. Load into the universe in the game.',
+        fields: {
+          locomotion: 'Locomotion',
+          operator_mode: 'Operator mode',
+          veh_name: 'Vehicle',
+          speed: 'Speed',
+          alt: 'Altitude',
+          health: 'Health'
+        }
+      }
+    },
     tools: {
       title: 'Tools',
       installationDir: 'Installation Directory',
@@ -261,7 +323,8 @@ const messages = {
       commlink: 'Comm-Link',
       settings: 'Einstellungen',
       tools: 'Werkzeuge',
-      userCfg: 'USER.cfg'
+      userCfg: 'USER.cfg',
+      telemetry: 'Telemetrie'
     },
     common: {
       loading: 'Lädt...',
@@ -403,6 +466,67 @@ const messages = {
         }
       }
     },
+    telemetry: {
+      title: 'Telemetrie',
+      intro: 'Verbindet sich mit den Live-Daten deines laufenden Spiels. Sie sind die Grundlage für die HUD-Overlays.',
+      unsupported: 'Telemetrie ist nur unter Windows verfügbar.',
+      privacy: {
+        title: 'Bevor du startest: deine Daten',
+        reads: 'Backers Little Helper liest Live-Daten aus deinem eigenen Spielclient über den lokalen Telemetrie-Dienst von Star Citizen, zum Beispiel Fahrzeugzustand, Fluginstrumente und die Vitalwerte deines Charakters.',
+        stays: 'Die Daten bleiben auf deinem Computer. Die Verbindung ist nur lokal, nichts wird übertragen, gespeichert oder getrackt.',
+        readOnly: 'Die App liest Telemetrie nur. Sie löst nie Spielaktionen aus.',
+        contact: 'Support und Datenschutzfragen:',
+        accept: 'Verstanden, weiter'
+      },
+      onboarding: {
+        title: 'Verbindung einrichten',
+        stepEnable: 'Schalte den Telemetrie-Dienst im Spiel ein: Optionen > Comms, FOIP, VR & Head Tracking > Game Telemetry = Yes.',
+        stepPassphrase: 'Kopiere die Passphrase mit dem Button Game Telemetry Passphrase im selben Menü.',
+        stepConnect: 'Füge die Passphrase unten ein und verbinde. Starte vorher das Spiel und lade ins Universum.',
+        userCfgHint: 'Einfacher: Aktiviere die Telemetrie und erzeuge eine Passphrase im USER.cfg-Editor. Die App liest die Passphrase aus deiner USER.cfg und trägt sie für dich ein.',
+        openUserCfg: 'USER.cfg-Editor öffnen'
+      },
+      connection: {
+        title: 'Verbindung',
+        address: 'Adresse',
+        addressHint: 'Nur lokale Adressen sind erlaubt.',
+        passphrase: 'Passphrase',
+        passphraseFromCfg: 'Aus deiner USER.cfg gelesen. Die App speichert die Passphrase nicht selbst.',
+        passphraseHint: 'In deiner USER.cfg nicht gefunden. Füge die Passphrase aus dem Spiel ein. Die App speichert sie nicht.',
+        show: 'Anzeigen',
+        hide: 'Verbergen',
+        autoConnect: 'Beim Start der App automatisch verbinden',
+        connect: 'Verbinden',
+        disconnect: 'Trennen'
+      },
+      states: {
+        disconnected: 'Getrennt',
+        connecting: 'Verbinde',
+        connected: 'Verbunden',
+        stale: 'Keine Daten',
+        rejected: 'Passphrase abgelehnt'
+      },
+      warnings: {
+        external: 'Warnung: Deine USER.cfg erlaubt externen Zugriff auf den Telemetrie-Dienst. Die Verbindung ist nicht verschlüsselt, Geräte in deinem Netzwerk können deine Telemetrie und die Passphrase lesen.',
+        notEnabled: 'Die Telemetrie ist in deiner USER.cfg nicht aktiviert. Ignoriere das, wenn du sie in den Spieloptionen eingeschaltet hast.'
+      },
+      errors: {
+        rejected: 'Das Spiel hat die Passphrase abgelehnt. Kopiere die aktuelle aus den Spieloptionen (sie ändert sich, wenn du sie neu erzeugst).',
+        unreachable: 'Das Spiel ist nicht erreichbar. Läuft es, und ist Game Telemetry eingeschaltet?'
+      },
+      live: {
+        title: 'Live-Daten',
+        waiting: 'Warte auf den ersten Frame. Lade im Spiel ins Universum.',
+        fields: {
+          locomotion: 'Fortbewegung',
+          operator_mode: 'Bedienmodus',
+          veh_name: 'Fahrzeug',
+          speed: 'Geschwindigkeit',
+          alt: 'Höhe',
+          health: 'Gesundheit'
+        }
+      }
+    },
     tools: {
       title: 'Werkzeuge',
       installationDir: 'Installationsverzeichnis',
@@ -513,7 +637,8 @@ const messages = {
       commlink: 'Comm-Link',
       settings: 'Paramètres',
       tools: 'Outils',
-      userCfg: 'USER.cfg'
+      userCfg: 'USER.cfg',
+      telemetry: 'Télémétrie'
     },
     common: {
       loading: 'Chargement...',
@@ -652,6 +777,67 @@ const messages = {
         telemetryPort: {
           label: 'Port',
           description: 'Port TCP du service de télémétrie (1024 à 65535).'
+        }
+      }
+    },
+    telemetry: {
+      title: 'Télémétrie',
+      intro: 'Se connecte aux données en direct de votre jeu en cours. C\'est la base des surcouches HUD.',
+      unsupported: 'La télémétrie n\'est disponible que sous Windows.',
+      privacy: {
+        title: 'Avant de commencer : vos données',
+        reads: 'Backers Little Helper lit des données en direct de votre propre client de jeu via le service de télémétrie local de Star Citizen, par exemple l\'état du vaisseau, les instruments de vol et les constantes vitales de votre personnage.',
+        stays: 'Les données restent sur votre ordinateur. La connexion est uniquement locale, rien n\'est transmis, enregistré ou suivi.',
+        readOnly: 'L\'application ne fait que lire la télémétrie. Elle ne déclenche jamais d\'actions de jeu.',
+        contact: 'Assistance et questions sur la confidentialité :',
+        accept: 'J\'ai compris, continuer'
+      },
+      onboarding: {
+        title: 'Configurer la connexion',
+        stepEnable: 'Activez le service de télémétrie dans le jeu : Options > Comms, FOIP, VR & Head Tracking > Game Telemetry = Yes.',
+        stepPassphrase: 'Copiez la phrase secrète avec le bouton Game Telemetry Passphrase du même menu.',
+        stepConnect: 'Collez la phrase secrète ci-dessous et connectez-vous. Lancez d\'abord le jeu et chargez l\'univers.',
+        userCfgHint: 'Plus simple : activez la télémétrie et générez une phrase secrète dans l\'éditeur USER.cfg. L\'application lit la phrase secrète dans votre USER.cfg et la remplit pour vous.',
+        openUserCfg: 'Ouvrir l\'éditeur USER.cfg'
+      },
+      connection: {
+        title: 'Connexion',
+        address: 'Adresse',
+        addressHint: 'Seules les adresses locales sont autorisées.',
+        passphrase: 'Phrase secrète',
+        passphraseFromCfg: 'Lue depuis votre USER.cfg. L\'application ne stocke pas la phrase secrète elle-même.',
+        passphraseHint: 'Introuvable dans votre USER.cfg. Collez la phrase secrète du jeu. L\'application ne la stocke pas.',
+        show: 'Afficher',
+        hide: 'Masquer',
+        autoConnect: 'Se connecter automatiquement au démarrage de l\'application',
+        connect: 'Se connecter',
+        disconnect: 'Se déconnecter'
+      },
+      states: {
+        disconnected: 'Déconnecté',
+        connecting: 'Connexion',
+        connected: 'Connecté',
+        stale: 'Aucune donnée',
+        rejected: 'Phrase secrète refusée'
+      },
+      warnings: {
+        external: 'Attention : votre USER.cfg autorise l\'accès externe au service de télémétrie. La connexion n\'est pas chiffrée, les appareils de votre réseau peuvent lire votre télémétrie et la phrase secrète.',
+        notEnabled: 'La télémétrie n\'est pas activée dans votre USER.cfg. Ignorez ceci si vous l\'avez activée dans les options du jeu.'
+      },
+      errors: {
+        rejected: 'Le jeu a refusé la phrase secrète. Copiez la phrase actuelle depuis les options du jeu (elle change si vous la régénérez).',
+        unreachable: 'Impossible de joindre le jeu. Est-il lancé et Game Telemetry est-il activé ?'
+      },
+      live: {
+        title: 'Données en direct',
+        waiting: 'En attente de la première trame. Chargez l\'univers dans le jeu.',
+        fields: {
+          locomotion: 'Déplacement',
+          operator_mode: 'Mode d\'opérateur',
+          veh_name: 'Véhicule',
+          speed: 'Vitesse',
+          alt: 'Altitude',
+          health: 'Santé'
         }
       }
     },
