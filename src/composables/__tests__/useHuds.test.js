@@ -103,6 +103,35 @@ describe('useHuds', () => {
     expect(savedLayouts().preview).toMatchObject({ scale: 2, opacity: 0.5 })
   })
 
+  it('resizes the window with the scale, so the whole HUD grows and shrinks', async () => {
+    files['huds.json'] = JSON.stringify({ preview: { rect: { x: 5, y: 6, width: 400, height: 200 }, scale: 1 } })
+    invoke.mockImplementation(async (command, args) => (command === 'open_hud' ? args.request.rect : undefined))
+    const huds = useHuds()
+    await huds.init()
+    await huds.open('preview')
+
+    await huds.setStyle('preview', { scale: 1.5 })
+
+    expect(invoke).toHaveBeenLastCalledWith('open_hud', {
+      request: { id: 'preview', rect: { x: 5, y: 6, width: 600, height: 300 }, scale: 1.5, opacity: 1, frame: false, backdrop: 0 }
+    })
+    await huds.setStyle('preview', { scale: 0.75 })
+    await huds.flush()
+    expect(savedLayouts().preview.rect).toEqual({ x: 5, y: 6, width: 300, height: 150 })
+  })
+
+  it('also resizes the saved window of a closed HUD when the scale changes', async () => {
+    files['huds.json'] = JSON.stringify({ preview: { rect: { x: 5, y: 6, width: 400, height: 200 }, scale: 1 } })
+    const huds = useHuds()
+    await huds.init()
+
+    await huds.setStyle('preview', { scale: 2 })
+
+    expect(invoke).not.toHaveBeenCalledWith('open_hud', expect.anything())
+    await huds.flush()
+    expect(savedLayouts().preview.rect).toEqual({ x: 5, y: 6, width: 800, height: 400 })
+  })
+
   it('stores the frame setting, off by default, and sends it to the backend', async () => {
     const huds = useHuds()
     await huds.init()

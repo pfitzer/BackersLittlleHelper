@@ -127,8 +127,25 @@ export function useHuds() {
   }
 
   async function setStyle(id, patch) {
-    const style = { ...styleOf(id), ...patch }
+    const before = styleOf(id)
+    const style = { ...before, ...patch }
     updateLayout(id, style)
+    // The scale changes the whole HUD: the window grows and shrinks with its content
+    const rect = layoutOf(id).rect
+    if (rect && style.scale !== before.scale) {
+      const ratio = style.scale / before.scale
+      const resized = { ...rect, width: Math.round(rect.width * ratio), height: Math.round(rect.height * ratio) }
+      updateLayout(id, { rect: resized })
+      if (openState.value[id]) {
+        try {
+          const placed = await invoke('open_hud', { request: { id, rect: resized, scale: style.scale, opacity: style.opacity, frame: style.frame, backdrop: style.backdrop } })
+          if (placed) updateLayout(id, { rect: placed })
+        } catch (err) {
+          error.value = String(err)
+        }
+      }
+      return
+    }
     if (openState.value[id]) {
       try {
         await invoke('set_hud_style', { id, scale: style.scale, opacity: style.opacity, frame: style.frame, backdrop: style.backdrop })
